@@ -1,0 +1,47 @@
+# RealFarm — nota projek untuk Claude
+
+Bahasa: pemilik menulis Malay/English. **Balas dalam Bahasa Melayu**, ringkas, mesra. Pemilik main terutamanya di iPhone.
+
+## Apa ini
+Simulator ladang/ternakan pendidikan bertema kampung Malaysia. Satu fail `index.html` (~300KB), Three.js r128 (cdnjs), mesh prosedur. PWA (`manifest.json`, `sw.js`, ikon).
+- Live: https://hadzrinalisa.github.io/RealFarm/ (GitHub Pages, repo `HadzrinAlisa/RealFarm`)
+- Cawangan: `main` = live, `ujian` = ujian.
+
+## Peraturan kerja (WAJIB)
+- **"push"** = push ke cawangan `ujian`. **"update live"** = commit ke `main` + naikkan cache `sw.js` (`const C='realfarm-vNN'`). **Jangan push sendiri** tanpa diminta.
+- **Jangan force-push.** Guna `git push` biasa.
+- **"buat PWA"** = bina zip PWA (`index.html manifest.json sw.js icon-192.png icon-512.png`). Jangan bina kalau tak diminta.
+- Tanpa arahan di atas: ubah kod dan beritahu pemilik; jangan deploy.
+- Commit mesti habis dengan baris atribusi yang diberi sistem.
+- Firebase: Claude tak boleh sambung. Pemilik terbitkan peraturan secara manual (RTDB `rooms`, `evs`, `gifts`; Firestore `saves`, `farms`, `visits`).
+
+## Peraturan permainan/kod
+- Wang ujian RM100,000 **hanya di luar github.io**: `if(!/github\.io$/.test(location.hostname)&&S.money<100000)S.money=100000`. Pemain sebenar mula RM500.
+- Login Gmail wajib di github.io. Satu emel = satu progress cloud.
+- Akaun GM disimpan **hanya sebagai hash SHA-256** (`GM_H`) dalam kod. **Jangan tulis emel GM dalam repo** (repo awam). GM tidak masuk papan markah.
+- "✨ Apa yang baru" hanya senaraikan ciri untuk pemain. Setiap kali: naikkan `GAME_VER` + tambah entri `NEWS` (semasa `GAME_VER=51`).
+- Kunci simpanan: `kfs_v4`. Jangan ubah format simpanan tanpa migrasi (contoh: `migrateBig()`).
+- Elak TDZ: pengendali pada `A` mesti ditakrif selepas `const A={}`; jangan guna pemalar sebelum diinisialisasi (cth `WANDER`).
+- Firebase compat 10.14.1: Auth (Google), Firestore, RTDB.
+
+## Sistem utama (cari dalam `index.html`)
+Tahap/projek (`TYPES`, `ORDER`, `CROPS`, `CUST`), lot tanah (`LOTS`, `ownLot`, `buyLot`), ladang besar (`big`, `fieldArea`, `gridIn`, `BIGF`, `bigN`, `migrateBig`), pencari laluan A*, pekerja/pembantu (boleh berbilang, harga × bilangan), kenderaan/parking/kecurian/polis (`VEH`, `PARK`, `THEFT`, `POL`), mod bina (putaran 360°), pilih benih (`seedList`, `seedPick`), papan tanda boleh edit (`signEdit`), kehadiran/tumpang/hadiah, kualiti grafik (`applyQ`), animasi "juice" (`swing`, `coinFly`, `lifeTick`).
+
+## Pelan lot ladang
+Padi/Getah/Sawit memenuhi satu lot tanah milik pemain; saiz ikut tahap (`BIGF=[.35,.5,.65,.8,.9,1]`). Ladang lama dalam lot ditukar/digabung automatik; yang di luar lot kekal kecil (boleh "Alih projek").
+
+## Cara bina `index.html` live
+Repo `index.html` = sumber + blok `<head>` PWA (manifest, meta apple, ikon sebelum `<title>`) + skrip pendaftaran service worker sebelum `</body>`. Edit terus fail repo, kekalkan kedua-dua blok itu.
+
+## Sebelum hantar
+1. Semak sintaks: ekstrak setiap `<script>` tanpa `src` ke fail `.js` dan jalankan `node --check`; juga `node --check sw.js`.
+2. Uji dalam Playwright (Three.js distub) jika boleh: lalui skrin permulaan, pastikan tiada ralat halaman.
+3. Perkara yang tak boleh disahkan tanpa peranti sebenar: rupa 3D, FPS telefon, login/kehadiran Firebase sebenar. Beritahu pemilik.
+
+## Status semasa
+- Live: commit `48953df`, cache `realfarm-v48`, `GAME_VER=51` (ladang besar memenuhi lot).
+- Belum dibuat / idea: halaman About/Privasi + ayat kepercayaan di skrin login, pencahayaan lebih cantik, skrin intro, domain sendiri (.my) — ditangguh oleh pemilik.
+- Pemilik mahu domain nanti: perlu CNAME, DNS, dan tambah domain dalam Firebase Authorized domains.
+
+## Pilihan model (saran kepada pemilik)
+Awal setiap kerja letak penanda: 🟢 Sonnet cukup / 🔴 Elok guna Opus (ciri besar, Firebase/simpanan, bug sukar) / ⚪ Haiku pun boleh (tukar teks/angka). Claude tak boleh tukar model sendiri; minta pemilik guna `/model`.
