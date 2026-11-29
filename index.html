@@ -538,7 +538,9 @@ function motor(x,z,rot){const V=grp(x,z);motorG(0xc62828,V);const load=new THREE
 moto(-7.5+HO.x,-2+HO.z,Math.PI);motor(-9.8+HO.x,-2+HO.z,Math.PI);pickup(-8.5+HO.x,-16+HO.z,Math.PI);
 const PARK={moto:[-7.5+HO.x,-2+HO.z,Math.PI],motor:[-9.8+HO.x,-2+HO.z,Math.PI],car:[-8.5+HO.x,-16+HO.z,Math.PI]};
 S.veh.motor=S.veh.motor||{own:false,cargo:{},pos:null};
-VEH.forEach(v=>{const p=S.veh[v.id].pos;if(p){v.g.position.set(p[0],0,p[1]);v.h=p[2];v.g.rotation.y=p[2]}});
+const PARK0=JSON.parse(JSON.stringify(PARK));
+if(S.parkSet)for(const id in S.parkSet){const p=S.parkSet[id];if(PARK[id]&&Array.isArray(p)&&p.length===3)PARK[id]=[HO.x+p[0],HO.z+p[1],p[2]]}
+VEH.forEach(v=>{const p=S.veh[v.id].pos||(S.parkSet&&S.parkSet[v.id]?PARK[v.id]:null);if(p){v.g.position.set(p[0],0,p[1]);v.h=p[2];v.g.rotation.y=p[2]}});
 const ragaLv=()=>Math.min(RAGA.length-1,S.veh.moto.raga||0);const vcap=v=>v.id==='moto'?RAGA[ragaLv()].cap:VSHOP[v.id].cap;const fixRaga=()=>{const v=VEH.find(x=>x.id==='moto');if(v){const k=1+ragaLv()*.35;v.raga.scale.set(k,1+ragaLv()*.2,k)}};
 const vcargo=v=>S.veh[v.id].cargo;
 // PEMAIN
@@ -894,7 +896,7 @@ const closed=(n,a,b)=>({ic:'🔒',l:'Tutup',go:()=>say('🔒 '+n+' tutup. Buka '
 const hr=h=>h<12?h+' pagi':h===12?'12 tgh':h-12+(h<19?' petang':' malam');
 let trayMode='';
 I.push({x:HOME.x,z:HOME.z-.8,r:2.4,prim:()=>{const late=!(S.min<1440&&hour()<18);return late?{ic:'😴',l:'Tidur',go:()=>newDay('😴 Anda tidur nyenyak.')}:{ic:'🏠',l:'Rumah',go:()=>say('🏠 Rumah pusaka arwah atuk. Anda boleh <b>tidur selepas 6 petang</b> untuk ke hari esok.')}},
- chips:()=>{const ch=[{l:'🏗️ Projek baru',go:()=>projModal(false)},{l:'📋 Ladang saya',go:farmModal},{l:'🏠 Alih rumah '+rm(HMOVE_RM),go:houseMoveStart}],cp=gcap();
+ chips:()=>{const ch=[{l:'🏗️ Projek baru',go:()=>projModal(false)},{l:'📋 Ladang saya',go:farmModal},{l:'🏠 Alih rumah '+rm(HMOVE_RM),go:houseMoveStart}].concat(VEH.some(v=>S.veh[v.id].own)?[{l:'🅿️ Susun tempat letak',go:parkModal}]:[]),cp=gcap();
   const food=Object.keys(S.inv).filter(k=>priceOf(k)>0);if(food.length)ch.unshift({l:'🍲 Masak hasil untuk keluarga',go:()=>{let v=0,m=[];food.slice(0,3).forEach(k=>{const q=Math.min(S.inv[k],k==='telur'?10:k.startsWith('ikan_')?2:1.5);v+=q*priceOf(k);m.push(q+' '+nameOf(k));put(S.inv,k,-q)});v=Math.round(v*100)/100;S.jimat=Math.round(((S.jimat||0)+v)*100)/100;gainXP(3);
    say('🍲 Keluarga makan <b>'+m.join(', ')+'</b> dari ladang sendiri. Jika dibeli di pasar: <b>'+rm(v)+'</b> — anda <b>jimat '+rm(v)+'</b>! Jumlah jimat setakat ini: <b>'+rm(S.jimat)+'</b>.',10)}});
   if(cp){ch.unshift({l:'📦 Simpan beg → stor rumah ('+load(S.gstore)+'/'+cp+')',go:()=>{let m=[];for(const k of Object.keys(S.inv)){if(!WT(k))continue;const g=fit(S.gstore,cp,k,S.inv[k]);if(g>0){m.push(g+' '+nameOf(k));put(S.inv,k,-g)}}say(m.length?'📦 Disimpan di stor rumah: <b>'+m.join(', ')+'</b>.':'📦 Tiada barang untuk disimpan, atau stor rumah penuh.',6)}},
@@ -956,13 +958,31 @@ const PARKO={park:1,x:0,z:0,r:0,prim:()=>null,chips:()=>[]};
 function parkNow(){const v=inVeh;if(!v)return;const p=PARK[v.id];v.sp=0;v.g.position.set(p[0],0,p[1]);v.h=p[2];v.g.rotation.y=p[2];exitVeh(true);SFX.pop&&SFX.pop();
  say('🅿️ '+v.name+' diletak kemas di tempat letaknya. Selamat — tak akan dicuri. 👍',4);save()}
 function buildParks(){if(PARKG){scene.remove(PARKG);PARKG=null}const G=PARKG=grp(0,0),own=id=>S.veh[id]&&S.veh[id].own;
- const pole=(x,z,h)=>cyl(.06,.06,h,0x777d84,x,h/2,z,G,6),lineP=(x,z,w,d)=>{const b=box(w,.02,d,0xf2f2f2,x,.03,z,G);b.castShadow=false};
- if(own('moto')){const[x,z]=PARK.moto;const pad=box(1.4,.04,2.2,0x9e9e9e,x,.02,z,G);pad.castShadow=false;for(const sx of[-.55,.55])pole(x+sx,z+.9,.7);box(1.2,.06,.06,0x777d84,x,.7,z+.9,G);
-  box(.9,.35,.05,lamb(signT('🚲 Basikal','#2e7d32','#fff')),x,1.05,z+.95,G).castShadow=false}
- if(own('motor')){const[x,z]=PARK.motor;const pad=box(1.6,.04,2.6,0x9e9e9e,x,.02,z,G);pad.castShadow=false;for(const sx of[-.8,.8])pole(x+sx,z+1.2,2.1);
-  const rf=box(1.9,.08,2.9,0x4f7f9f,x,2.15,z+.1,G);rf.rotation.x=-.08;box(1,.35,.05,lamb(signT('🛵 Motosikal','#1565c0','#fff')),x,1.7,z+1.25,G).castShadow=false}
- if(own('car')){const[x,z]=PARK.car;const pad=box(3.2,.04,5.6,0xa8a8a8,x,.02,z,G);pad.castShadow=false;for(const sx of[-1.55,1.55]){lineP(x+sx,z,.08,5.4);for(const sz of[-2.6,2.6])pole(x+sx,z+sz,2.6)}
-  const rf=box(3.6,.1,6,0x8f3320,x,2.65,z,G);rf.rotation.z=.04;box(1.4,.45,.05,lamb(signT('🅿️ Pickup','#37474f','#fff')),x,2.2,z+2.9,G).castShadow=false}}
+ const spot=id=>{const[x,z,h]=PARK[id],g=grp(x,z,G);g.rotation.y=h-Math.PI;return g},pole=(g,x,z,h)=>cyl(.06,.06,h,0x777d84,x,h/2,z,g,6),lineP=(g,x,z,w,d)=>{const b=box(w,.02,d,0xf2f2f2,x,.03,z,g);b.castShadow=false};
+ if(own('moto')){const g=spot('moto');const pad=box(1.4,.04,2.2,0x9e9e9e,0,.02,0,g);pad.castShadow=false;for(const sx of[-.55,.55])pole(g,sx,.9,.7);box(1.2,.06,.06,0x777d84,0,.7,.9,g);
+  box(.9,.35,.05,lamb(signT('🚲 Basikal','#2e7d32','#fff')),0,1.05,.95,g).castShadow=false}
+ if(own('motor')){const g=spot('motor');const pad=box(1.6,.04,2.6,0x9e9e9e,0,.02,0,g);pad.castShadow=false;for(const sx of[-.8,.8])pole(g,sx,1.2,2.1);
+  const rf=box(1.9,.08,2.9,0x4f7f9f,0,2.15,.1,g);rf.rotation.x=-.08;box(1,.35,.05,lamb(signT('🛵 Motosikal','#1565c0','#fff')),0,1.7,1.25,g).castShadow=false}
+ if(own('car')){const g=spot('car');const pad=box(3.2,.04,5.6,0xa8a8a8,0,.02,0,g);pad.castShadow=false;for(const sx of[-1.55,1.55]){lineP(g,sx,0,.08,5.4);for(const sz of[-2.6,2.6])pole(g,sx,sz,2.6)}
+  const rf=box(3.6,.1,6,0x8f3320,0,2.65,0,g);rf.rotation.z=.04;box(1.4,.45,.05,lamb(signT('🅿️ Pickup','#37474f','#fff')),0,2.2,2.9,g).castShadow=false}}
+/* ---- Susun / alih tempat letak kenderaan (percuma, boleh diputar) ---- */
+const PDIM={moto:[.75,1.15],motor:[.95,1.45],car:[1.8,3]};
+VEH.forEach(v=>I.push({get x(){return PARK[v.id][0]},get z(){return PARK[v.id][1]},r:v.id==='car'?3.4:2.2,parkSpot:v.id,
+ prim:()=>S.veh[v.id]&&S.veh[v.id].own?{ic:'🅿️',l:'Alih tempat letak',go:()=>parkMoveStart(v.id)}:null,chips:()=>[]}));
+function parkWhy(id,ax,az,h){const D=PDIM[id],c=Math.abs(Math.cos(h)),sn=Math.abs(Math.sin(h)),w=c*D[0]+sn*D[1],d=sn*D[0]+c*D[1];
+ if(ax-w<-68||ax+w>68||az-d<-28.3||az+d>27.5)return'Di luar kawasan kampung / dekat sungai';
+ const ov=(b,m=0)=>Math.abs(ax-b.x)<w+b.w+m&&Math.abs(az-b.z)<d+b.d+m;
+ if(PATHS.some(b=>ov(b)))return'Atas jalan / laluan';
+ if(S.ents.some(E=>!isRiver(E)&&ov(ebox(E),.3)))return'Bertindih kebun / kandang';
+ if(Math.abs(ax-4)<w+3&&Math.abs(az+7)<d+3)return'Terlalu dekat gerai Mak Cik Siti';
+ if(solid.some(b=>!b.off&&!b.tree&&ov(b)&&!TREES.some(t=>t.b===b)))return'Ada bangunan / halangan';
+ if(TREES.some(t=>!t.cut&&ov({x:t.x,z:t.z,w:.4,d:.4})))return'Ada pokok — tebang dahulu (🪓)';
+ if(S.decor.some(dd=>{if(!dd)return false;const[w2,d2]=fp(dd.t,dd.r);return ov({x:dd.x,z:dd.z,w:w2,d:d2})}))return'Ada hiasan di situ — alih dahulu';
+ for(const o in PDIM){if(o===id||!(S.veh[o]&&S.veh[o].own))continue;if(ov({x:PARK[o][0],z:PARK[o][1],w:PDIM[o][0],d:PDIM[o][1]},.3))return'Bertindih tempat letak lain'}return''}
+function parkMoveStart(id){if(modalOn||busy)return;if(inVeh){say('🚶 Turun dari kenderaan dahulu untuk alih tempat letak.',5);return}closeModal();const p=PARK[id];
+ setup={t:'kebun',park:id,x:p[0],z:p[1],h:p[2]};ghost.visible=true;zoom=1.9;setupDraw();say('🅿️ Ketuk tanah untuk pilih tempat letak <b>'+VSHOP[id].n+'</b>, tekan ↺ ↻ untuk pusing. Percuma.',9)}
+function parkModal(){const L=VEH.filter(v=>S.veh[v.id].own);modal('<h2>🅿️ Susun tempat letak</h2><p>Pilih kenderaan, kemudian ketuk tanah untuk letak tempat letaknya di mana anda suka. Percuma.</p>'+
+ L.map(v=>'<div class="card"><h4>'+VSHOP[v.id].ic+' '+VSHOP[v.id].n+'</h4><p><button class="pri" data-a="parkMove:'+v.id+'">↔️ Alih / pusing</button> '+(S.parkSet&&S.parkSet[v.id]?'<button data-a="parkReset:'+v.id+'">↩️ Tempat asal</button>':'')+'</p></div>').join(''))}
 function vehNight(rode){let out='';
  VEH.forEach(v=>{const o=S.veh[v.id];if(!o||!o.own)return;
   if(o.stolen){if(o.stolen.rep&&S.day>o.stolen.rep){const p=PARK[v.id];delete o.stolen;v.g.position.set(p[0],0,p[1]);v.h=p[2];v.g.rotation.y=p[2];v.g.visible=true;vst(v).dmg=Math.min(95,vst(v).dmg+25);
@@ -1724,8 +1744,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=56;
+const GAME_VER=57;
 const NEWS=[
+ [57,'🅿️','Susun tempat letak sendiri','Tempat letak <b>basikal, motosikal & pickup</b> kini boleh <b>dialih dan diputar</b> ke mana anda suka — percuma. Dekati tempat letak dan tekan <b>GUNA</b>, atau di rumah pilih <b>🅿️ Susun tempat letak</b>.'],
  [56,'🏡','Pekerja siap kerja & balik rumah','Pekerja & pembantu kini <b>menyiapkan semua kerja hari itu</b> sebelum <b>7 malam</b>. Selepas itu mereka <b>berjalan pulang ke rumah</b> dan tiada lagi di ladang — esok pagi mereka datang bekerja semula.'],
  [55,'📧','Versi & maklum balas dalam Bantuan','Buka <b>❓ Bantuan</b> untuk lihat <b>versi game</b> anda, dan hantar <b>bug atau cadangan</b> terus melalui e-mel dari dalam game.'],
  [54,'👷','Pekerja meronda ladang','Bila tiada kerja untuk dibuat, <b>pekerja & pembantu kini berjalan memeriksa ladang</b> — tak lagi berdiri diam atau duduk berehat.'],
@@ -2014,7 +2035,11 @@ function setupStart(t,first){setup={t,first,x:0,z:0};let best=[8,12],bd=1e9;cons
  const cand=[];for(let x=-60;x<=60;x+=2)for(let z=-22;z<=22;z+=2)cand.push([x,z]);LOTS.forEach(L=>{if(!ownLot(L.id))return;for(let x=L.x0+8;x<=L.x1-8;x+=2)for(let z=L.z0+7;z<=L.z1-8;z+=2)cand.push([x,z])});
  cand.sort((a,b)=>((a[0]-px)**2+(a[1]-pz)**2)-((b[0]-px)**2+(b[1]-pz)**2));for(const[x,z]of cand){if(canPlace(x,z)){best=[x,z];break}}setup.x=best[0];setup.z=best[1];
  ghost.visible=true;zoom=1.7;setupDraw()}
-function setupDraw(){if(setup.house){const why=houseWhy(setup.x,setup.z),ok=!why;setup.ok=ok;ghost.scale.set(HREL.w/FOOT.hw,1,HREL.d/FOOT.hd);ghost.position.set(setup.x+HREL.cx,.15,setup.z+HREL.cz);ghostMat.color.setHex(ok?0x44dd55:0xee3333);
+function setupDraw(){if(setup.park){const id=setup.park,why=parkWhy(id,setup.x,setup.z,setup.h),ok=!why,D=PDIM[id];setup.ok=ok;ghost.scale.set(D[0]/FOOT.hw,1,D[1]/FOOT.hd);ghost.position.set(setup.x,.15,setup.z);ghost.rotation.y=setup.h-Math.PI;ghostMat.color.setHex(ok?0x44dd55:0xee3333);
+  const b=$('#banner');b.classList.remove('hide');b.innerHTML='<h3>🅿️ Tempat letak '+VSHOP[id].n+'</h3><p>Ketuk tanah untuk gerak, ↺ ↻ untuk pusing. '+(ok?'<b style="color:#7be07b">✓ Boleh letak di sini</b>':'<b style="color:#ff7a7a">✗ '+why+'</b>')+'</p><div class="r"><button id="sNo">✕ Batal</button><button id="sRL">↺</button><button id="sRR">↻</button><button id="sHere">📍 Depan saya</button><button class="pri" id="sOk" '+(ok?'':'disabled')+'>✓ Letak di sini</button></div>';
+  $('#sOk').onclick=setupConfirm;$('#sNo').onclick=()=>setupEnd(true);$('#sRL').onclick=()=>{setup.h-=Math.PI/4;setupDraw()};$('#sRR').onclick=()=>{setup.h+=Math.PI/4;setupDraw()};
+  $('#sHere').onclick=()=>{const f=camFwd();setup.x=Math.round(player.position.x+f.x*3);setup.z=Math.round(player.position.z+f.z*3);setupDraw()};return}
+ if(setup.house){const why=houseWhy(setup.x,setup.z),ok=!why;setup.ok=ok;ghost.scale.set(HREL.w/FOOT.hw,1,HREL.d/FOOT.hd);ghost.position.set(setup.x+HREL.cx,.15,setup.z+HREL.cz);ghostMat.color.setHex(ok?0x44dd55:0xee3333);
   const b=$('#banner');b.classList.remove('hide');b.innerHTML='<h3>🏠 Alih rumah</h3><p>Seret / ketuk tanah untuk gerak kotak (rumah + stor). '+(ok?'<b style="color:#7be07b">✓ Boleh letak di sini</b>':'<b style="color:#ff7a7a">✗ '+why+'</b>')+'</p><div class="r"><button id="sNo">✕ Batal</button><button class="pri" id="sOk" '+(ok?'':'disabled')+'>✓ Alih ke sini ('+rm(HMOVE_RM)+')</button></div>';
   $('#sOk').onclick=setupConfirm;$('#sNo').onclick=()=>setupEnd(true);return}
  const why=placeWhy(setup.x,setup.z),ok=!why,ex=setup.move!==undefined?extZ(S.ents[setup.move])/2:0;setup.ok=ok;{const G=pbox(setup.t,setup.x,setup.z,setup.move!==undefined?extZ(S.ents[setup.move]):0);ghost.scale.set(G.w/FOOT.hw,1,G.d/FOOT.hd);ghost.position.set(G.x,.15,G.z)}ghostMat.color.setHex(ok?0x44dd55:0xee3333);
@@ -2023,7 +2048,7 @@ function setupDraw(){if(setup.house){const why=houseWhy(setup.x,setup.z),ok=!why
  '<div class="r"><button id="sNo">✕ Batal</button><button id="sHere">📍 Depan saya</button><button class="pri" id="sOk" '+(ok?'':'disabled')+'>'+(setup.move!==undefined?'✓ Alih ke sini ('+rm(moveCost(S.ents[setup.move]))+')':'✓ Letak'+(setup.first?'':' ('+rm(T.cost)+')'))+'</button></div>';
  $('#sHere').onclick=()=>{const f=camFwd();setup.x=Math.round(player.position.x+f.x*(FOOT.hd+3));setup.z=Math.round(player.position.z+f.z*(FOOT.hd+3));setupDraw()};
  $('#sOk').onclick=setupConfirm;if($('#sNo'))$('#sNo').onclick=()=>setupEnd(true)}
-function setupEnd(c){const f=setup&&setup.first;setup=null;ghost.visible=false;$('#banner').classList.add('hide');zoom=1;if(c===true)say(f?'✕ Pemilihan tapak dibatalkan. Tekan <b>kotak tugas</b> (atas) bila mahu pilih projek semula.':'✕ Pemilihan tapak dibatalkan. Duit tidak ditolak.',7)}
+function setupEnd(c){const f=setup&&setup.first;setup=null;ghost.visible=false;ghost.rotation.y=0;$('#banner').classList.add('hide');zoom=1;if(c===true)say(f?'✕ Pemilihan tapak dibatalkan. Tekan <b>kotak tugas</b> (atas) bila mahu pilih projek semula.':'✕ Pemilihan tapak dibatalkan. Duit tidak ditolak.',7)}
 
 /* ---- Alih rumah (rumah + stor + parkir bergerak bersama) ---- */
 const HREL={cx:1.05,cz:-4.75,w:6.6,d:11.3},HMOVE_RM=150;
@@ -2046,11 +2071,16 @@ function moveEnt(i,x,z){const v=V3[i],E=S.ents[i];if(E.big){const L=lotAt(x,z);i
  (v.cb||[]).forEach(b=>b.off=true);for(let k=I.length-1;k>=0;k--)if(I[k].ent===i)I.splice(k,1);for(let k=BEDMESH.length-1;k>=0;k--)if(BEDMESH[k].userData.ent===i)BEDMESH.splice(k,1);
  (v.animals||[]).forEach(a=>{const j=WANDER.indexOf(a);if(j>=0)WANDER.splice(j,1)});Object.values(AG).forEach(a=>a.task=null);
  E.x=x;E.z=z;buildEnt(i);refreshEnt(i);save()}
+function parkPlace(id,x,z,h,reset){const old=PARK[id].slice(),v=VEH.find(q=>q.id===id);PARK[id]=[x,z,h];S.parkSet=S.parkSet||{};if(reset)delete S.parkSet[id];else S.parkSet[id]=[x-HO.x,z-HO.z,h];
+ if(v&&S.veh[id].own&&!S.veh[id].stolen&&!inVeh&&Math.hypot(v.g.position.x-old[0],v.g.position.z-old[1])<8){v.g.position.set(x,0,z);v.h=h;v.g.rotation.y=h;v.sp=0}buildParks();save()}
 function setupConfirm(){if(!setup.ok)return;
+ if(setup.park){const id=setup.park,x=setup.x,z=setup.z,h=setup.h;setupEnd();parkPlace(id,x,z,h);say('✅ Tempat letak <b>'+VSHOP[id].n+'</b> sudah dialihkan. Kenderaan balik ke sini bila tidur.',6);return}
  if(setup.house){if(S.money<HMOVE_RM){toast('Duit tak cukup');return}pay(-HMOVE_RM,'Alih rumah');S.homeOff={x:setup.x+15,z:setup.z-4};VEH.forEach(v=>{S.veh[v.id].pos=null});setupEnd();save();if(typeof pushCloud==='function')pushCloud(true);noSave=true;toast('🏠 Rumah sedang dialihkan…');setTimeout(()=>location.reload(),900);return}
  if(setup.move!==undefined){const i=setup.move,E=S.ents[i],c=moveCost(E);if(S.money<c){toast('Duit tak cukup');return}pay(-c,'Alih '+TYPES[E.t].n);const x=setup.x,z=setup.z;setupEnd();moveEnt(i,x,z);goTo(x,z+FOOT.hd+extZ(E)+1);say('✅ <b>'+TYPES[E.t].n+'</b> sudah dialihkan ke tempat baru. Semua isi kekal.',7);return}const T=TYPES[setup.t];if(!setup.first){if(S.money<T.cost){toast('Duit tak cukup');return}pay(-T.cost,'Bina '+T.n)}
  const x=setup.x,z=setup.z;const ni=newEnt(setup.t,x,z);if(setup.first)S.ents[ni].free=1;setupEnd();{const o=V3[ni]&&V3[ni].io;if(S.ents[ni].big&&o)goTo(o.x,o.z);else goTo(x,z+FOOT.hd+.6)}
  say('📍 Tapak <b>'+T.n+'</b> ditanda. Anda berjalan ke tapak — tekan <b>GUNA</b> untuk setiap langkah persediaan.',10)}
+A.parkMove=id=>{closeModal();parkMoveStart(id)};
+A.parkReset=id=>{closeModal();const p=PARK0[id];parkPlace(id,p[0],p[1],p[2],true);toast('↩️ Tempat letak dipulangkan ke tempat asal')};
 function intro(){modal('<p style="text-align:center;font-size:34px;font-weight:700;color:#ffd23f;margin:0 0 4px;letter-spacing:.5px">🌾 RealFarm</p><p style="text-align:center;opacity:.85;margin:0 0 10px">Simulasi ladang Malaysia — belajar bertani cara sebenar</p><h2>Selamat pulang ke kampung! 🏡</h2><p>Selepas bertahun bekerja di bandar, anda pulang ke rumah pusaka arwah atuk. Tanah di sekelilingnya sudah lama terbiar dan bersemak, dan sungai di depan rumah masih jernih.</p><p>Tugas anda: <b>hidupkan semula tanah ini</b> — mula kecil, belajar cara yang betul, kemudian kembangkan sehingga anda jadi <b>pengurus ladang</b>.</p><p>Tutorial akan bimbing anda langkah demi langkah. Tekan <b>kotak tugas 📖</b> di atas bila-bila masa untuk ulang petunjuk, dan 🧭 untuk navigasi.</p><p style="margin-top:12px"><button class="pri bigbtn" data-a="first">▶ Mula tutorial</button></p>',true)}
 A.first=()=>{closeModal();S.tut=0;tutShow()};
 
@@ -2263,6 +2293,7 @@ function hud(){const n=nearest();
  bv.textContent=inVeh?'🚶 TURUN':nv?(nv.id==='moto'?'🚲 NAIK BASIKAL':nv.id==='motor'?'🛵 NAIK MOTOSIKAL':'🛻 NAIK PICKUP'):'';
  $('#acts').style.display=build?'none':'';document.body.classList.toggle('bnr',!!(build||setup));$('#bRun').classList.toggle('hide',!!inVeh);$('#dpad').classList.toggle('hide',!inVeh);$('#left').classList.toggle('veh',!!inVeh)}
 function task(){if(build)return build.mode==='buang'?['Buang hiasan','Ketuk hiasan yang mahu dibuang. Anda dapat semula separuh harga.']:build.mode==='alih'?(build.moving!==undefined?['Alihkan '+DECOR[build.sel].n,'Ketuk tanah di tempat baru, ↻ putar jika perlu, kemudian ✓ Letak.']:['Pilih barang untuk dialih','Ketuk hiasan yang sudah dibina.']):['Bina hiasan','Pilih barang di bar bawah → ketuk tanah → ✓ Letak.'];
+ if(setup&&setup.park)return['Alih tempat letak','Ketuk tanah untuk gerak, ↺ ↻ untuk pusing. Hijau = boleh. Tekan ✓ Letak atau ✕ Batal.'];
  if(setup)return['Pilih tapak '+TYPES[setup.t].n,'Ketuk tanah untuk alih kotak. Hijau = boleh. Tekan ✓ Letak, atau ✕ Batal.'];
  if(tutOn())return['📖 '+TUT[S.tut].t,TUT[S.tut].h.replace(/<[^>]+>/g,''),'Tutorial '+(S.tut+1)+'/'+TUT.length];
  if(!S.ents.length)return['Pilih projek pertama','Pergi ke rumah dan tekan 🏗️ Projek baru.'];
