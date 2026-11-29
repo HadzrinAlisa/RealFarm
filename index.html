@@ -960,8 +960,12 @@ function vehNight(rode){let out='';
     out+='<br>🚓 <b>Polis menjumpai '+v.name.toLowerCase()+' anda</b> ditinggalkan di semak! Ia dihantar ke tempat letak di rumah — ada kerosakan <b>'+vst(v).dmg+'%</b>, repair di bengkel.'}
    else if(!o.stolen.rep)out+='<br>🚨 '+v.name+' anda masih hilang — buat <b>laporan di Balai Polis</b> (pekan) supaya polis boleh mencarinya.';return}
   const p=PARK[v.id],d=parkDist(v);
-  v.g.position.set(p[0],0,p[1]);v.h=p[2];v.g.rotation.y=p[2];v.g.visible=true;v.sp=0;
-  if(v!==rode&&d>PARK_R)out+='<br>🏡 '+v.name+' anda yang ditinggalkan '+Math.round(d)+' m dari rumah sudah <b>dihantar pulang ke tempat letak</b> oleh jiran kampung. Barang kekal di dalamnya.'});
+  if(v===rode||d<=PARK_R){v.g.position.set(p[0],0,p[1]);v.h=p[2];v.g.rotation.y=p[2];v.sp=0;return}
+  const nearBalai=Math.hypot(v.g.position.x-BALAI.x,v.g.position.z-BALAI.z)<25;
+  if(!tutOn()&&S.day>3&&S.day-(o.bought||0)>1&&Math.random()<(nearBalai?.03:THEFT[v.id])){o.stolen={day:S.day,x:v.g.position.x,z:v.g.position.z};o.cargo={};v.g.visible=false;SFX.thud&&SFX.thud();
+   setTimeout(()=>toast('🚨 '+v.name+' anda DICURI malam tadi!'),1200);
+   out+='<br>🚨 <b>'+v.name+' anda dicuri malam tadi!</b> Ia ditinggalkan jauh dari rumah ('+Math.round(d)+' m). Barang di dalamnya juga hilang. Pergi ke <b>🚓 Balai Polis</b> di pekan untuk buat laporan.<br><small>📗 Sentiasa kunci & letak kenderaan di tempat selamat — rumah, atau kawasan terang & ramai orang.</small>'}
+  else out+='<br>⚠️ '+v.name+' anda ditinggalkan semalaman '+Math.round(d)+' m dari rumah. Bernasib baik — tak dicuri. Bawa pulang ke tempat letak!'});
  return out}
 function reportStolen(){const L=stolenList().filter(id=>!S.veh[id].stolen.rep);if(!L.length)return;L.forEach(id=>S.veh[id].stolen.rep=S.day);save();
  say('📝 Laporan polis dibuat untuk <b>'+L.map(id=>VSHOP[id].n).join(', ')+'</b>. Polis akan mencari dan menghantarnya ke rumah anda <b>esok pagi</b>.<br><small>📗 Kehilangan kenderaan sebenar mesti dilaporkan segera di balai polis — salinan laporan diperlukan untuk tuntutan insurans.</small>',10)}
@@ -1683,7 +1687,7 @@ A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
 const GAME_VER=52;
 const NEWS=[
- [52,'🏡','Kenderaan balik sendiri & batal projek','Bila anda tidur, <b>semua kenderaan dihantar pulang ke tempat letak</b> oleh jiran kampung — tak akan hilang lagi. Sawah, getah & sawit mesti di <b>satu lot tanah penuh</b>. Dan kini boleh <b>🗑️ Batal projek</b> tanaman atau ternakan (dapat sebahagian modal balik).'],
+ [52,'🏡','Kenderaan balik sendiri & batal projek','Bila anda tidur, kenderaan <b>berhampiran rumah dipulangkan ke tempat letak</b> dengan selamat. Tapi kenderaan yang <b>ditinggal jauh dari anda boleh dicuri</b>! Sawah, getah & sawit mesti di <b>satu lot tanah penuh</b>. Dan kini boleh <b>🗑️ Batal projek</b> tanaman atau ternakan (dapat sebahagian modal balik).'],
  [51,'🌾','Ladang besar memenuhi lot','<b>Sawah Padi, Kebun Getah & Ladang Sawit</b> kini dibina <b>memenuhi seluruh lot tanah</b> — sehingga 35 petak sawah, 48 pokok getah atau 24 pokok sawit. Hasil tuaian jauh lebih banyak & berbaloi!'],
 [50,'✨','Kampung lebih hidup','Watak kini <b>berjalan hayun tangan & kaki</b>, hasil tuaian <b>melompat keluar</b>, dan syiling <b>terbang ke dompet</b> bila jual. Lihat juga <b>burung</b> di langit, <b>rama-rama</b> di kebun, <b>kucing</b> di rumah dan <b>wau</b> terbang di atas sawah!'],
 [49,'🅿️','Tempat letak kenderaan','Beli basikal, motosikal atau pickup — <b>tempat letak dibina terus di rumah</b>. Bila tidur, kenderaan berhampiran rumah dipulangkan ke tempat letaknya. Tapi kenderaan yang <b>ditinggal merata boleh dicuri</b> waktu malam! Laporkan di 🚓 Balai Polis untuk dapatkannya semula.'],
@@ -2114,7 +2118,7 @@ function toggleVeh(){if(modalOn||setup||busy)return;if(inVeh){exitVeh();return}
  say((v.id==='moto'?'🚲 Naik basikal':v.id==='motor'?'🛵 Naik motosikal':'🛻 Naik pickup')+(moved.length?'. Barang beg dimuat ke kenderaan':'')+' · muatan <b>'+load(C)+'/'+vcap(v)+'</b><br>'+(v.id==='moto'?'▲ kayuh':'▲ minyak')+' · ▼ brek/undur · ◀▶ stereng. GUNA dekat projek = semak & muat hasil.',7)}
 function exitVeh(silent){const v=inVeh;if(!v)return;const f=vf(v.h),rt={x:-f.z,z:f.x};let x=v.g.position.x+rt.x*(v.r+.9),z=v.g.position.z+rt.z*(v.r+.9);
  if(blocked(x,z,.4)){x=v.g.position.x-rt.x*(v.r+.9);z=v.g.position.z-rt.z*(v.r+.9)}
- player.position.set(x,0,z);player.rotation.set(0,v.h,0);player.visible=true;v.sp=0;inVeh=null;yaw=v.h+Math.PI;save();if(!silent){const far=parkDist(v)>PARK_R;say('🚶 Turun dari '+v.name+'. Barang kekal dalam kenderaan.'+(far?'<br>🏡 Jauh dari rumah — jangan risau, bila tidur jiran kampung akan <b>hantar pulang ke tempat letak</b>.':''),far?7:4)}}
+ player.position.set(x,0,z);player.rotation.set(0,v.h,0);player.visible=true;v.sp=0;inVeh=null;yaw=v.h+Math.PI;save();if(!silent){const far=parkDist(v)>PARK_R;say('🚶 Turun dari '+v.name+'. Barang kekal dalam kenderaan.'+(far?'<br>⚠️ <b>Jauh dari tempat letak di rumah</b> — kenderaan yang ditinggalkan merata boleh <b>dicuri waktu malam</b>. Bawa pulang sebelum tidur.':''),far?7:4)}}
 const vf=h=>({x:Math.sin(h),z:Math.cos(h)});
 {const C=R.domElement,ptr=new Map();let start=null,drag=false,pd=0,pa=0;const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),v=new THREE.Vector2(),hit=new THREE.Vector3();function groundAt(cx,cy){const rc=C.getBoundingClientRect();v.set((cx-rc.left)/rc.width*2-1,-(cy-rc.top)/rc.height*2+1);ray.setFromCamera(v,cam);if(ray.ray.intersectPlane(pl,hit))return{x:Math.round(hit.x*2)/2,z:Math.round(hit.z*2)/2};return null}
  const two=()=>{const[a,b]=[...ptr.values()];return[Math.hypot(a.x-b.x,a.y-b.y),Math.atan2(b.y-a.y,b.x-a.x)]};
