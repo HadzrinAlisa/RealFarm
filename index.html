@@ -284,7 +284,7 @@ const lvBonus=()=>Math.min(.3,(S.lvl-1)*.03);
 function unlocksAt(L){const u=EXTRA.filter(e=>e[0]===L).map(e=>e[1]);Object.keys(DLV).forEach(k=>{if(DLV[k]===L&&L>1)u.push(DECOR[k].ic+' '+DECOR[k].n)});Object.keys(CROPS).forEach(c=>{if(CROPS[c].tier===L)u.push(CIC[c]+' Benih '+CROPS[c].n)});ORDER.forEach(t=>{if(PLV[t]===L)u.push(TYPES[t].ic+' Projek '+TYPES[t].n)});Object.keys(SLV).forEach(k=>{if(SLV[k]===L&&k!=='udang')u.push('🐟 Ikan '+SPECIES[k].n)});return u}
 function nextUnlock(){for(let L=S.lvl+1;L<=12;L++){const u=unlocksAt(L);if(u.length)return'Tahap '+L+': '+u.join(', ')}return'Semua sudah dibuka — teruskan besarkan ladang!'}
 const DAY_SECS=500;/* saat sebenar bagi satu hari dalam game (dahulu 300) */
-const BULAN=10;const MAXW=5,MAXH=5;const GAJI_HELPER=300;const GAJI={kebun:120,ayam:100,ikan:150,udang:200,kambing:150,lembu:250,kolam:130,padi:150,getah:140,sawit:180};
+const BULAN=10;const MAXW=5,MAXH=5;const GAJI_HELPER=300,GAJI_DRIVER=350;const GAJI={kebun:120,ayam:100,ikan:150,udang:200,kambing:150,lembu:250,kolam:130,padi:150,getah:140,sawit:180};
 const MAHIR={kebun:20,ayam:12,ikan:12,udang:12,kambing:12,lembu:12,kolam:12,padi:12,getah:12,sawit:12};
 const HOWMAHIR={kebun:'tuai sendiri (gred A = 2 mata, gred B = 1)',ayam:'jaga sendiri setiap hari: beri makan & kemas (1 mata sehari)',ikan:'beri makan & bersih jaring sendiri setiap hari, tuai sangkar (+5)',udang:'beri makan & bersih jaring sendiri setiap hari, tuai (+5)',kambing:'beri makan & kemas sendiri setiap hari, jual ternakan matang (+5)',lembu:'beri makan & kemas sendiri setiap hari, jual ternakan matang (+5)',kolam:'beri makan & bersih kolam sendiri setiap hari, tuai kolam (+5)',padi:'bajak, tabur, urus air & tuai sendiri (+1 hingga +4)',getah:'bubuh baja & toreh sendiri setiap pagi (+2)',sawit:'bubuh baja & tuai buah sendiri (+3)'};
 const BED={semak:['🌿','Bersihkan semak','Anda mencabut rumpai dan membuang sampah. Rumpai berebut air dan baja dengan sayur, jadi tanah mesti bersih dahulu.'],
@@ -924,6 +924,12 @@ I.push({x:SHOPX.agri,z:-38.6,r:3,prim:()=>openHrs(8,18)?{ic:'🌱',l:'Kedai Pert
    else if(h<MAXH)ch.push({l:'🧑‍🌾 '+(h?'Tambah Pembantu Am ke-'+(h+1)+' → jumlah '+rm(GAJI_HELPER*(h+1)):'Upah Pembantu Am '+rm(GAJI_HELPER))+'/bulan',go:()=>{if((S.helper||0)>=MAXH)return;S.helper=(S.helper||0)+1;checkBulk();save();lastChips=null;
     say(S.helper>1?'🧑‍🌾 <b>Pembantu Am ke-'+S.helper+'</b> diupah! Mereka berkongsi kerja — setiap orang ambil batas/kandang yang berbeza, jadi ladang besar siap lebih cepat.<br>Gaji: '+S.helper+' × '+rm(GAJI_HELPER)+' = <b>'+rm(GAJI_HELPER*S.helper)+' sebulan</b>.':'🧑‍🌾 <b>Pembantu Am</b> diupah (baju oren). Dari 7 pagi hingga 7 petang dia berjalan ke setiap projek: <b>gembur tanah, semai benih yang ANDA beli</b>, siram, tuai, beri makan & kemas ternakan. '+(S.gud?'Hasil dihantar ke <b>Stor Rumah</b>.':'Hasil disimpan di <b>stor projek</b> — naik taraf rumah di Kontraktor untuk dapat <b>Stor Rumah</b>.')+' Gaji '+rm(GAJI_HELPER)+' sebulan. Ladang besar? Tambah lagi pembantu.',14)}});
    if(h)ch.push({l:'👋 Kurangkan 1 Pembantu Am (ada '+h+')',go:()=>{const n=S.helper||0;if(!n)return;if(S.helperOwed){const sh=Math.round(S.helperOwed/n*10)/10;pay(-sh,'Gaji akhir Pembantu Am');S.helperOwed=Math.max(0,S.helperOwed-sh)}S.helper=n-1;if(!S.helper)S.helperOwed=0;save();lastChips=null;say('👋 1 Pembantu Am diberhentikan. Tinggal <b>'+S.helper+'</b> orang.',4)}})}
+  {const carOk=S.veh.car&&S.veh.car.own;
+   if(lockL(WORKLV))ch.push({l:'🔒 Pemandu Lori — perlu Tahap '+WORKLV,dis:true,go:()=>{}});
+   else if(!carOk)ch.push({l:'🔒 Pemandu Lori — perlu beli Pickup dahulu',dis:true,go:()=>{}});
+   else if(!S.gud)ch.push({l:'🔒 Pemandu Lori — perlu Stor Rumah (naik taraf rumah)',dis:true,go:()=>{}});
+   else if(!S.driver)ch.push({l:'🚚 Upah Pemandu Lori '+rm(GAJI_DRIVER)+'/bulan',go:()=>{S.driver=1;S.driverOwed=0;save();lastChips=null;say('🚚 <b>Pemandu Lori</b> diupah! Setiap pagi (8 pagi–12.30 tengah hari) dia ambil hasil <b>sayur, ikan, telur & susu</b> dari <b>Stor Rumah</b>, bawa <b>Pickup</b> ke Pasar Borong, jual pada 85% dan bawa pulang duitnya. Pickup mesti ada di tempat letak dengan minyak mencukupi. Gaji '+rm(GAJI_DRIVER)+' sebulan.',14)}});
+   else ch.push({l:'👋 Berhentikan Pemandu Lori',go:()=>{if(S.driverOwed){const f=Math.round(S.driverOwed*10)/10;pay(-f,'Gaji akhir Pemandu Lori')}S.driver=0;S.driverOwed=0;save();lastChips=null;say('👋 Pemandu lori diberhentikan.',4)}})}
   ch.push({l:'📚 Buku SOP',go:sopBook});return ch}});
 const nWork=()=>S.ents.reduce((a,x)=>a+(+x.worker||0),0)+(+S.helper||0);function checkBulk(){const nw=nWork();if(nw>=2&&!S.bulk){S.bulk=true;setTimeout(()=>say('🎉 <b>Anda kini ada '+nw+' pekerja — anda seorang pengurus ladang!</b><br>Butang baru dibuka: <b>⚡ Kerjakan semua batas</b> dan <b>🧺 Tuai semua</b> di kebun.',14),6000);toast('🔓 Butang ⚡ Kerjakan semua batas dibuka!')}}
 function hire(i){const E=S.ents[i],T=TYPES[E.t];if((E.worker||0)>=MAXW)return;const first=!E.worker;E.worker=(E.worker||0)+1;E.check=S.day;if(first)E.owed=0;refreshEnt(i);lastChips=null;save();if(!first){say('👷 <b>Pekerja ke-'+E.worker+'</b> untuk '+T.n+' diupah! Mereka berkongsi kerja supaya projek besar siap cepat.<br>Gaji: '+E.worker+' × '+rm(GAJI[E.t])+' = <b>'+rm(GAJI[E.t]*E.worker)+' sebulan</b>.',10);checkBulk();return}const nw=S.ents.filter(x=>x.worker).length;
@@ -1532,6 +1538,25 @@ function patrolSpot(list){const ok=list.map(j=>S.ents[j]).filter(E=>E&&E.st==='o
  if(isRiver(E)){x=E.x+(r()-.5)*3;z=30.3}
  else{const A=E.big?fieldArea(E):null;if(A){const z0=Math.min(A.zb,A.zf),z1=Math.max(A.zb,A.zf);x=E.x+A.x0+r()*(A.x1-A.x0);z=E.z+z0+r()*(z1-z0)}else{x=E.x+(r()-.5)*10;z=E.z+r()*5}}
  return{x,z,d:1.2+r()*1.4,w:'Memeriksa ladang',f:()=>{},i:undefined}}
+/* ---- Pemandu Lori: bawa Pickup dari Stor Rumah ke Pasar Borong & jual (pagi, sekali sehari) ---- */
+const DRV_SELL=k=>WT(k)>0&&priceOf(k)>0&&(isBasah(k)||isKering(k));
+function driverTick(){if(!S.driver||VISIT||inVeh)return;
+ if(S.trip){if(S.day!==S.trip.day||S.min>=S.trip.end)driverBack();return}
+ if(S.dDay===S.day||S.min<8*60||S.min>12.5*60||!S.gud)return;
+ const v=VEH.find(x=>x.id==='car'),o=S.veh.car;if(!v||!o||!o.own||o.stolen)return;
+ const ks=Object.keys(S.gstore||{}).filter(k=>S.gstore[k]>0&&DRV_SELL(k));if(!ks.length)return;
+ const F=FUEL.car,ov=vst(v);if(parkDist(v)>PARK_R){if(S.dWarn!==S.day){S.dWarn=S.day;toast('🚚 Pemandu tak jumpa Pickup di tempat letak')}return}
+ if(ov.dmg>=100||ov.fuel<3){if(S.dWarn!==S.day){S.dWarn=S.day;say('⛽ <b>Pemandu lori tak boleh jalan</b> — '+(ov.dmg>=100?'Pickup rosak teruk, repair di bengkel.':'minyak Pickup tak cukup. Isi di stesen minyak.'),8)}return}
+ let rem=VSHOP.car.cap;const L={};ks.sort((a,b)=>priceOf(b)-priceOf(a));
+ for(const k of ks){const w=WT(k);let n=Math.min(S.gstore[k],Math.floor(rem/w*10)/10);if(k==='telur'||k.startsWith('ikan_'))n=Math.floor(n);if(n<=0)continue;L[k]=n;rem-=n*w;put(S.gstore,k,-n)}
+ if(!Object.keys(L).length)return;ov.fuel-=3;S.trip={day:S.day,end:S.min+90,load:L};S.dDay=S.day;
+ v.g.visible=false;v.g.position.set(0,0,1000);v.sp=0;gudFill();save();
+ toast('🚚 Pemandu bawa lori ke Pasar Borong…');setTimeout(()=>say('🚚 <b>Pemandu lori</b> memuat hasil dari Stor Rumah ke <b>Pickup</b> dan bertolak ke Pasar Borong ('+Object.keys(L).map(k=>L[k]+' '+nameOf(k)).join(', ')+'). Dia pulang dalam kira-kira 1½ jam — Pickup tiada di rumah buat sementara.',10),600)}
+function driverBack(){const t=S.trip;if(!t)return;S.trip=null;const v=VEH.find(x=>x.id==='car'),o=S.veh.car;
+ let tot=0;const items=[];for(const k in t.load){tot+=priceOf(k)*t.load[k]*RATE.borong*(1+lvBonus());items.push(t.load[k]+' '+nameOf(k))}tot=Math.round(tot*10)/10;
+ if(v){const p=PARK.car;v.g.position.set(p[0],0,p[1]);v.h=p[2];v.g.rotation.y=p[2];v.g.visible=true;v.sp=0;if(o&&o.own)vst(v).dmg=Math.min(99,vst(v).dmg+1)}
+ if(tot>0){st('sold',tot);pay(tot,'Jualan pemandu lori (Pasar Borong)');gainXP(5+Math.floor(tot/10))}
+ save();lastChips=null;toast('🚚 Pemandu lori pulang: +'+rm(tot));setTimeout(()=>say('🚚 <b>Pemandu lori pulang</b> dari Pasar Borong. Peraih membeli <b>'+items.join(', ')+'</b> pada 85% harga pasaran: <b>'+rm(tot)+'</b> masuk ke dompet anda. Pickup sudah kembali ke tempat letak.',10),600)}
 function agentDefs(){const defs=[];
  {const hl=S.ents.map((E,i)=>i).filter(i=>!S.ents[i].worker);for(let c=0;c<(S.helper||0);c++)defs.push([c?'helper'+c:'helper',hl,false,0xff8a1c,null])}
  S.ents.forEach((E,i)=>{if(E.worker&&E.st==='on')for(let c=0;c<E.worker;c++)defs.push([c?'w'+i+'_'+c:'w'+i,[i],true,0x1f6fb2,E])});return defs}
@@ -1629,7 +1654,7 @@ function recModal(){const inc=S.log.filter(l=>l.a>0).reduce((a,l)=>a+l.a,0),exp=
 function helpModal(){modal('<h2>❓ Bantuan · RealFarm</h2><p style="margin:-4px 0 8px"><small>📦 Versi game: <b>v'+GAME_VER+'</b> (kemas kini ke-'+GAME_VER+')</small></p><h3>Bergerak</h3><p>👆 <b>Ketuk tanah</b> = jalan ke situ. <b>Seret</b> 1 jari = pusing kamera. <b>Cubit</b> 2 jari = zum. 🏃 <b>LARI</b> = hidup/mati.</p>'+
  '<h3>Bekerja</h3><p>Dekati sesuatu, tekan <b>GUNA</b> — watak terus buat kerja. Pilihan lain (jenis benih, beli stok, naik taraf) muncul sebagai butang kecil di bawah kiri. Kotak di bawah kiri terangkan apa yang berlaku.</p>'+
  '<h3>Kebun</h3><p>👆 <b>Ketuk batas tanah</b> — watak berjalan dan buat langkah seterusnya: bersihkan → gembur → semai → siram setiap hari → tuai.</p>'+
- '<h3>Pekerja</h3><p>Buat kerja sendiri dahulu sehingga <b>🎓 Mahir</b> (lihat ℹ️ Info projek). Kemudian upah pekerja di Kedai Pertanian. Gaji dibayar setiap hujung bulan (1 bulan = '+BULAN+' hari). Bila ada <b>2 pekerja</b>, butang <b>⚡ Kerjakan semua batas</b> dibuka.</p>'+'<h3>Simpanan</h3><p>🎒 Beg hanya <b>'+BEGCAP+' unit</b>. Stor projek ada had — lebihan rosak. Beli 🚲 basikal (raga 20 → boleh naik taraf hingga 70) atau 🛻 pickup (150) di Kedai Kenderaan, pekan.</p>'+
+ '<h3>Pekerja</h3><p>Buat kerja sendiri dahulu sehingga <b>🎓 Mahir</b> (lihat ℹ️ Info projek). Kemudian upah pekerja di Kedai Pertanian. Gaji dibayar setiap hujung bulan (1 bulan = '+BULAN+' hari). Bila ada <b>2 pekerja</b>, butang <b>⚡ Kerjakan semua batas</b> dibuka. <b>🚚 Pemandu Lori</b> (Kedai Pertanian) hantar hasil dari Stor Rumah ke Pasar Borong untuk anda.</p>'+'<h3>Simpanan</h3><p>🎒 Beg hanya <b>'+BEGCAP+' unit</b>. Stor projek ada had — lebihan rosak. Beli 🚲 basikal (raga 20 → boleh naik taraf hingga 70) atau 🛻 pickup (150) di Kedai Kenderaan, pekan.</p>'+
  '<h3>Tempat</h3><p>🧺 Gerai Mak Cik Siti dekat rumah. 🏙️ Pekan jauh ke timur. 🚚 Pasar Borong jauh ke barat (85% harga pasaran, perlu kenderaan). 🐟 Sangkar di sungai depan rumah.</p>'+NOTE()+
  '<h3>🔊 Bunyi & Muzik</h3><p style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="muteT">'+(S.mute?'🔇 Bunyi: TUTUP':'🔊 Bunyi: BUKA')+'</button><button data-a="musT">'+(S.noMusic?'🎵 Muzik: TUTUP':'🎵 Muzik: BUKA')+'</button></p>'+'<h3>🐞 Jumpa bug / ada cadangan?</h3><p>Tulis di bawah, tekan <b>Hantar</b> — app e-mel anda akan terbuka dengan mesej siap (versi game & tahap dimasukkan sekali). Tekan hantar di app e-mel itu.</p>'+
  '<select id="fbTyp" style="width:100%;font-size:16px;padding:9px;border-radius:10px;border:2px solid #e0a91c;background:#fffdf5;color:#222;margin-bottom:6px"><option>🐞 Bug / ralat</option><option>💡 Cadangan</option><option>💬 Lain-lain</option></select>'+
@@ -1745,8 +1770,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=60;
+const GAME_VER=61;
 const NEWS=[
+ [61,'🚚','Pemandu Lori','Upah <b>🚚 Pemandu Lori</b> di Kedai Pertanian (perlu Pickup & Stor Rumah). Setiap pagi dia bawa hasil sayur, ikan, telur & susu dari Stor Rumah ke <b>Pasar Borong</b>, jual pada 85% harga dan bawa pulang duitnya — anda bebas meneroka! Gaji RM350 sebulan.'],
  [60,'⏳','Masa berjalan lebih perlahan','Satu hari dalam game kini kira-kira <b>8 minit</b> (dahulu 5 minit) — lebih masa untuk bekerja, memandu dan menjual sebelum kedai tutup.'],
  [59,'🎥','Kamera memandu lebih jauh','Bila naik kenderaan, kamera kini <b>lebih jauh dan tinggi</b>, dan menjauh lagi bila laju — jalan di depan nampak jelas. Cubit 2 jari untuk laras jarak.'],
  [58,'🚚','Maklumat muatan semasa memandu','Bila naik kenderaan, skrin kini tunjuk <b>waktu</b>, <b>apa yang dimuat</b>, <b>pasar mana nak jual</b> (jarak & anggaran harga) dan sama ada <b>Pasar Borong buka atau tutup</b>.'],
@@ -2090,14 +2116,16 @@ A.first=()=>{closeModal();S.tut=0;tutShow()};
 
 /* ================= HARI BARU ================= */
 function goHome(){if(inVeh)exitVeh(true);busy=null;player.position.set(HOME.x,0,HOME.z);player.rotation.y=0;target=null;pending=null;marker.visible=false;yaw=Math.PI*.15}
-function newDay(msg){const rode=inVeh;workersFinishDay();CH.ulatMati=0;CH.sakit=0;if(S.saman>0){const f=S.saman;pay(-Math.min(f,Math.max(0,S.money)),'Saman tertunggak');S.saman=0;setTimeout(()=>toast('📮 Saman tertunggak '+rm(f)+' dipotong'),2500)}S.day++;S.min=6*60;goHome();Object.keys(LOSS).forEach(k=>LOSS[k]=0);S.ents.forEach(dayEnt);
+function newDay(msg){const rode=inVeh;workersFinishDay();if(S.trip)driverBack();CH.ulatMati=0;CH.sakit=0;if(S.saman>0){const f=S.saman;pay(-Math.min(f,Math.max(0,S.money)),'Saman tertunggak');S.saman=0;setTimeout(()=>toast('📮 Saman tertunggak '+rm(f)+' dipotong'),2500)}S.day++;S.min=6*60;goHome();Object.keys(LOSS).forEach(k=>LOSS[k]=0);S.ents.forEach(dayEnt);
  S.decor.forEach(d=>{const F=d&&FRUIT[d.t];if(F){d.a=(d.a||0)+1;if(d.a%F.every===0)d.f=Math.min(F.max,(d.f||0)+F.n)}});
  const r=Math.random();S.weather=r<.55?0:r<.78?1:2;
  if(S.weather===2)S.ents.forEach(E=>{if(E.beds)E.beds.forEach(b=>{if(b.st==='tanam')b.w=true})});
  if(S.helper)S.helperOwed+=GAJI_HELPER*S.helper/BULAN;
+ if(S.driver)S.driverOwed=(S.driverOwed||0)+GAJI_DRIVER/BULAN;
  let gaji='';if((S.day-1)%BULAN===0){const W=S.ents.filter(E=>E.worker&&E.owed>0);if(W.length||S.helperOwed>0){const tot=Math.round((W.reduce((a,E)=>a+E.owed,0)+S.helperOwed)*10)/10;
   const nW=W.reduce((a,E)=>a+E.worker,0)+(S.helperOwed>0?S.helper:0);if(S.money>=tot){pay(-tot,'Gaji bulanan '+nW+' pekerja');W.forEach(E=>E.owed=0);S.helperOwed=0;gaji='<br>💵 <b>Hari gaji!</b> Anda membayar gaji bulanan '+nW+' pekerja: <b>'+rm(tot)+'</b>.'}
   else{W.forEach(E=>{E.worker=0;E.owed=0});S.helper=0;S.helperOwed=0;gaji='<br>😟 <b>Hari gaji — duit tak cukup ('+rm(tot)+')!</b> Pekerja berhenti kerja.'}}}
+ if((S.day-1)%BULAN===0&&S.driver&&S.driverOwed>0){const f=Math.round(S.driverOwed*10)/10;if(S.money>=f){pay(-f,'Gaji Pemandu Lori');S.driverOwed=0;gaji+='<br>🚚 Gaji pemandu lori dibayar: <b>'+rm(f)+'</b>.'}else{S.driver=0;S.driverOwed=0;gaji+='<br>😟 Duit tak cukup untuk gaji pemandu lori ('+rm(f)+') — dia berhenti.'}}
  const news=chalDay()+vehNight(rode);refreshAll();save();say((msg?msg+' ':'')+'☀️ <b>Hari '+S.day+'</b> (bulan '+bulan()+') bermula · '+WEA[S.weather].join(' ')+(S.ev&&S.ev.heat>0?' 🔥 Panas':'')+(S.weather===2?'<br>🌧️ Hujan menyiram semua batas hari ini.':'')+gaji+lossTxt()+news,gaji||lossTxt()||news?18:6)}
 
 /* ================= CABARAN PETANI SEBENAR ================= */
@@ -2341,7 +2369,7 @@ function gfxModal(){modal('<h2>⚙️ Grafik</h2><p>Kalau permainan rasa tersang
 A.gfx=v=>{try{if(v==='auto'){QAUTO=true;QL=-1;localStorage.removeItem('rf_q');applyQ(/iPhone|iPad|Android/i.test(navigator.userAgent)?1:2)}else{QAUTO=false;QL=+v;localStorage.setItem('rf_q',String(QL));applyQ(QL)}}catch(e){}gfxModal()};
 function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?58:42;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();applyQ(QL>=0?QL:(/iPhone|iPad|Android/i.test(navigator.userAgent)?1:2),true);
-if(nWork()>=2)S.bulk=true;dress();fixRaga();VEH.forEach(v=>v.g.visible=S.veh[v.id].own&&!S.veh[v.id].stolen);buildParks();migrateBig();S.ents.forEach((_,i)=>buildEnt(i));
+if(nWork()>=2)S.bulk=true;dress();fixRaga();VEH.forEach(v=>v.g.visible=S.veh[v.id].own&&!S.veh[v.id].stolen&&!(S.trip&&v.id==='car'));buildParks();migrateBig();S.ents.forEach((_,i)=>buildEnt(i));
 camPos.set(player.position.x+10,12,player.position.z+18);
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;qTick(t);
  if(!modalOn&&!setup&&!build&&S.ents.length){S.min+=dt*(1440/DAY_SECS);if(S.min>=26*60)newDay('😵 Anda tertidur kerana terlalu lewat.')}
@@ -2364,7 +2392,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;qTick(t);
  V3.forEach(v=>{if(!v)return;if(v.fish)v.fish.forEach(f=>{const u=f.userData;u.ph+=dt;const s=(u.ph%4);f.visible=s<.8;f.position.set(u.x+s*.6,.3+Math.sin(s/.8*Math.PI)*.6,u.z);f.rotation.x=-Math.cos(s/.8*Math.PI)});
   if(v.worker.visible&&!isRiver(v.E)){v.worker.position.x=4.5+Math.sin(t/2500)*2;v.worker.rotation.y=Math.cos(t/2500)>0?Math.PI/2:-Math.PI/2}
   v.sprite.position.y=5.2+Math.sin(t/400)*.15});
- helperNPC.visible=false;if(!modalOn&&!setup&&!build){agentTick(dt,t);villTick(dt,t)}polTick(dt,t);ambTick(dt);visTick(dt,t);lifeTick(dt,t);presTick(dt);
+ helperNPC.visible=false;if(!modalOn&&!setup&&!build){agentTick(dt,t);driverTick();villTick(dt,t)}polTick(dt,t);ambTick(dt);visTick(dt,t);lifeTick(dt,t);presTick(dt);
  hudT-=dt;if(hudT<=0){hudT=.12;try{hud()}catch(e){console.error(e);lastChips=null}}
  R.render(scene,cam);requestAnimationFrame(loop)}
 setInterval(save,10000);

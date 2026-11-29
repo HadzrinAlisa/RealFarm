@@ -20,7 +20,7 @@ Simulator ladang/ternakan pendidikan bertema kampung Malaysia. Satu fail `index.
 - Wang ujian RM100,000 **hanya di luar github.io**: `if(!/github\.io$/.test(location.hostname)&&S.money<100000)S.money=100000`. Pemain sebenar mula RM500.
 - Login Gmail wajib di github.io. Satu emel = satu progress cloud.
 - Akaun GM disimpan **hanya sebagai hash SHA-256** (`GM_H`) dalam kod. **Jangan tulis emel GM dalam repo** (repo awam). GM tidak masuk papan markah.
-- "✨ Apa yang baru" hanya senaraikan ciri untuk pemain. Setiap kali: naikkan `GAME_VER` + tambah entri `NEWS` (semasa `GAME_VER=60`).
+- "✨ Apa yang baru" hanya senaraikan ciri untuk pemain. Setiap kali: naikkan `GAME_VER` + tambah entri `NEWS` (semasa `GAME_VER=61`).
 - Kunci simpanan: `kfs_v4`. Jangan ubah format simpanan tanpa migrasi (contoh: `migrateBig()`).
 - Elak TDZ: pengendali pada `A` mesti ditakrif selepas `const A={}`; jangan guna pemalar sebelum diinisialisasi (cth `WANDER`).
 - Firebase compat 10.14.1: Auth (Google), Firestore, RTDB.
@@ -40,7 +40,7 @@ Repo `index.html` = sumber + blok `<head>` PWA (manifest, meta apple, ikon sebel
 3. Perkara yang tak boleh disahkan tanpa peranti sebenar: rupa 3D, FPS telefon, login/kehadiran Firebase sebenar. Beritahu pemilik.
 
 ## Status semasa
-- Live: commit `0fbabf1`, cache `realfarm-v54`, `GAME_VER=60` (kamera kenderaan lebih jauh, maklumat muatan & pasar dalam kenderaan, susun/alih tempat letak kenderaan, pekerja siap kerja sebelum 7 malam & balik rumah, versi & maklum balas e-mel dalam Bantuan, ladang besar berpagar, papan lot milik sendiri dibuang, kenderaan dalam 10 m pulang ke garaj, pekerja meronda bila tiada kerja; sebelum ini: batal projek, ladang wajib lot penuh).
+- Live: commit `0fbabf1`, cache `realfarm-v54`, `GAME_VER=61` (kamera kenderaan lebih jauh, maklumat muatan & pasar dalam kenderaan, susun/alih tempat letak kenderaan, pekerja siap kerja sebelum 7 malam & balik rumah, versi & maklum balas e-mel dalam Bantuan, ladang besar berpagar, papan lot milik sendiri dibuang, kenderaan dalam 10 m pulang ke garaj, pekerja meronda bila tiada kerja; sebelum ini: batal projek, ladang wajib lot penuh).
 - Belum dibuat / idea: halaman About/Privasi + ayat kepercayaan di skrin login, pencahayaan lebih cantik, skrin intro, domain sendiri (.my) — ditangguh oleh pemilik.
 - Pemilik mahu domain nanti: perlu CNAME, DNS, dan tambah domain dalam Firebase Authorized domains.
 
