@@ -39,7 +39,7 @@ Repo `index.html` = sumber + blok `<head>` PWA (manifest, meta apple, ikon sebel
 3. Perkara yang tak boleh disahkan tanpa peranti sebenar: rupa 3D, FPS telefon, login/kehadiran Firebase sebenar. Beritahu pemilik.
 
 ## Status semasa
-- Live: commit `9da88d5`, cache `realfarm-v49`, `GAME_VER=52` (batal projek, ladang besar wajib lot penuh, kenderaan dekat rumah pulang ke garaj bila tidur; yang jauh masih boleh dicuri).
+- Live: commit `bd289fb`, cache `realfarm-v50`, `GAME_VER=54` (ladang besar berpagar, papan lot milik sendiri dibuang, kenderaan dalam 10 m pulang ke garaj, pekerja meronda bila tiada kerja; sebelum ini: batal projek, ladang wajib lot penuh).
 - Belum dibuat / idea: halaman About/Privasi + ayat kepercayaan di skrin login, pencahayaan lebih cantik, skrin intro, domain sendiri (.my) — ditangguh oleh pemilik.
 - Pemilik mahu domain nanti: perlu CNAME, DNS, dan tambah domain dalam Firebase Authorized domains.
 
