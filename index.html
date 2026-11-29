@@ -638,6 +638,14 @@ function animal(kind,col,p){const g=grp(0,0,p);
   for(const[sx,sz]of[[-.3,-.6],[.3,-.6],[-.3,.6],[.3,.6]])box(.18,.8,.18,col[0],sx,.4,sz,g)}
  if(kind==='ikan'){const f=ball(.18,col,0,0,0,g);f.scale.set(.5,.6,1.4);f.castShadow=false}
  return g}
+/* pagar standard ladang besar (padi/getah/sawit) di dalam sempadan lot, pintu di depan — hiasan sahaja */
+function bigFence(E,G){const A=fieldArea(E);if(!A)return;const g=new THREE.Group();G.add(g);const hx=A.hw-1,hz=A.hd-1,fz=A.fz,gap=2.4;
+ const post=(x,z)=>{cyl(.08,.08,1,0x8b5a2b,x,.5,z,g,6).castShadow=false},rail=(x,z,l,r)=>{const b=box(l,.08,.06,0xa8743f,x,.62,z,g);b.rotation.y=r;b.castShadow=false};
+ const nx=Math.max(2,Math.round(hx/1.6)),nz=Math.max(2,Math.round(hz/1.6));
+ for(let k=0;k<=nx*2;k++){const x=-hx+k*hx/nx;post(x,-fz*hz);if(Math.abs(x)>gap)post(x,fz*hz)}
+ post(-gap,fz*hz);post(gap,fz*hz);
+ for(let k=1;k<nz*2;k++){const z=-hz+k*hz/nz;post(-hx,z);post(hx,z)}
+ rail(0,-fz*hz,2*hx,0);rail(-hx,0,2*hz,Math.PI/2);rail(hx,0,2*hz,Math.PI/2);rail(-(hx+gap)/2,fz*hz,hx-gap,0);rail((hx+gap)/2,fz*hz,hx-gap,0)}
 function buildEnt(i){const E=S.ents[i],T=TYPES[E.t],G=grp(E.x,E.z);const v={G,E};V3[i]=v;{const L=lotOf(E);if(L)clearArea(E.x,E.z,(L.x1-L.x0)/2-.5,(L.z1-L.z0)/2-.5);else if(!T.river)clearArea(E.x,E.z,FOOT.hw,FOOT.hd)}
  if(T.river)RSIGN[E.t].visible=false;
  v.stakes=new THREE.Group();G.add(v.stakes);
@@ -673,6 +681,7 @@ function buildEnt(i){const E=S.ents[i],T=TYPES[E.t],G=grp(E.x,E.z);const v={G,E}
   box(7.6,.08,3.4,0xc9c2b3,0,.05,0,H);const rf=box(8,.12,4,0x8f3320,0,2.7,0,H);rf.rotation.x=.1;box(6,.4,.5,0x6b4423,0,.4,-1.2,H);
   v.solid=block(E.x-2,E.z-2.8,3.9,1.8);v.area={x0:-6,x1:6,z0:.2,z1:4.4}}
  if(T.custom)CUST[E.t].build(v,E,i,S2);if(T.pond)buildPond(v,E,S2);
+ if(E.big)bigFence(E,G);
  if(v.fdim){v.fenceG=new THREE.Group();S2.add(v.fenceG);v.area0=Object.assign({},v.area)}
  v.worker=person(4.5,4,0x1f6fb2,0xffffff,G);v.worker.visible=false;if(T.river)v.worker.position.set(0,.5,-3.6);
  v.sprite=new THREE.Sprite(iconMat('❗'));v.sprite.scale.set(1.7,1.7,1);v.sprite.position.set(0,5.2,0);v.sprite.renderOrder=9;G.add(v.sprite);v.icon='';
@@ -940,7 +949,7 @@ SPOTS.forEach(s=>I.push({x:s.x,z:s.z,r:2.4,prim:()=>({ic:'🎣',l:'Pancing',go:f
 ['ikan','udang'].forEach(t=>I.push({x:TYPES[t].river,z:30,r:2.6,site:t,prim:()=>{const T=TYPES[t];if(!S.ents.length)return{ic:T.ic,l:'Tapak',go:()=>say('Pilih projek pertama dahulu.')};
   return{ic:'🔨',l:'Bina '+rm(T.cost),dis:S.money<T.cost,go:()=>{if(S.money<T.cost){say('💸 Perlu '+rm(T.cost)+' untuk bina '+T.n+'.');return}pay(-T.cost,'Bina '+T.n);const i=newEnt(t,T.river,34);say('🔨 Tapak <b>'+T.n+'</b> di sungai depan rumah dipilih. Tekan GUNA untuk langkah persediaan.')}}},chips:()=>[{l:'ℹ️ '+TYPES[t].n,go:()=>say(TYPES[t].ic+' '+TYPES[t].desc+' Kos '+rm(TYPES[t].cost)+' · '+TYPES[t].diff)}]}));
 /* ---------- TEMPAT LETAK KENDERAAN & KECURIAN ---------- */
-const PARK_R=40,THEFT={moto:.3,motor:.25,car:.12};let PARKG=null;
+const PARK_R=10,THEFT={moto:.3,motor:.25,car:.12};let PARKG=null;
 const parkDist=v=>{const p=PARK[v.id];return Math.hypot(v.g.position.x-p[0],v.g.position.z-p[1])};
 const stolenList=()=>Object.keys(S.veh).filter(id=>S.veh[id].own&&S.veh[id].stolen);
 const PARKO={park:1,x:0,z:0,r:0,prim:()=>null,chips:()=>[]};
@@ -1073,14 +1082,15 @@ function lotDraw(L){if(LOTV[L.id])scene.remove(LOTV[L.id]);const own=ownLot(L.id
  for(const x of[L.x0,L.x1])for(const z of[L.z0,L.z1]){cyl(.08,.08,1.1,0x8b5a2b,x,.55,z,G,6);if(own)box(.5,.3,.03,0xff8f00,x+.25,1,z,G)}
  const rope=(x,z,w,d)=>{const b=box(w,.04,d,col,x,.8,z,G);b.castShadow=false};
  rope(cx,L.z0,L.x1-L.x0,.04);rope(cx,L.z1,L.x1-L.x0,.04);rope(L.x0,(L.z0+L.z1)/2,.04,L.z1-L.z0);rope(L.x1,(L.z0+L.z1)/2,.04,L.z1-L.z0);
+ if(own)return;
  const s=grp(cx,L.f,G);cyl(.06,.06,1.9,0x6b4423,-1.2,.95,0,s);cyl(.06,.06,1.9,0x6b4423,1.2,.95,0,s);
  box(3,.9,.06,lamb(signT(own?'Tanah Anda · Lot '+L.id:'Dijual · '+rm(L.rm),own?'#2e7d32':'#c62828','#fff')),0,1.6,0,s).castShadow=false}
 LOTS.forEach(L=>{lotDraw(L);const cx=(L.x0+L.x1)/2;
  I.push({x:cx,z:L.f+(L.f<0&&L.zn==='utara'?1.2:L.zn==='selatan'?-1.2:-1.2),r:2.8,lot:L.id,
-  prim:()=>{if(ownLot(L.id))return{ic:'🏞️',l:'Tanah anda (Lot '+L.id+')',go:()=>say('🏞️ <b>Lot '+L.id+'</b> milik anda ('+(L.x1-L.x0)+' × '+(L.z1-L.z0)+' m). Buka <b>🏗️ Projek baru</b> dan pilih tapak di dalam sempadan tali oren.',8)};
+  prim:()=>{if(ownLot(L.id))return null;
    if(S.lvl<L.lv)return{ic:'🔒',l:'Lot '+L.id+' · Tahap '+L.lv,go:()=>say('🔒 Tanah di <b>'+ZONES[L.zn].n+'</b> dibuka di <b>Tahap '+L.lv+'</b>. Teruskan kerja di ladang untuk naik tahap.',6)};
    return{ic:'🏞️',l:'Beli tanah '+rm(L.rm),go:()=>buyLot(L)}},
-  chips:()=>[{l:'📐 Saiz '+(L.x1-L.x0)+' × '+(L.z1-L.z0)+' m · '+ZONES[L.zn].n,dis:true,go:()=>{}}]})});
+  chips:()=>ownLot(L.id)?[]:[{l:'📐 Saiz '+(L.x1-L.x0)+' × '+(L.z1-L.z0)+' m · '+ZONES[L.zn].n,dis:true,go:()=>{}}]})});
 function migrateBig(){if(VISIT)return;const msgs=[];LOTS.forEach(L=>{if(!ownLot(L.id))return;const inL=S.ents.filter(E=>!isRiver(E)&&E.x>=L.x0&&E.x<=L.x1&&E.z>=L.z0&&E.z<=L.z1);
   if(!inL.length||inL.some(E=>!TYPES[E.t].big)||inL.some(E=>E.big))return;const keep=inL[0];
   inL.slice(1).forEach(E=>{const T=TYPES[E.t],ref=Math.round((T.cost/2.5)*(.75+.75*E.lvl));pay(ref,'Gabung '+T.n+' ke ladang besar');Object.keys(E.store||{}).forEach(k=>put(keep.store,k,E.store[k]));keep.worker=Math.min(MAXW,(keep.worker||0)+(E.worker||0));S.ents.splice(S.ents.indexOf(E),1);msgs.push(T.n+' tambahan di Lot '+L.id+' digabungkan — modal '+rm(ref)+' dipulangkan')});
@@ -1685,8 +1695,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=52;
+const GAME_VER=53;
 const NEWS=[
+ [53,'🌾','Ladang besar berpagar','<b>Sawah Padi, Kebun Getah & Ladang Sawit</b> kini berpagar kayu dengan pintu di depan — macam kebun sayur. Papan tanda lot tak lagi muncul selepas tanah dibeli. Kenderaan yang diletak dalam <b>10 m</b> dari tempat letak akan dipulangkan bila tidur; yang lebih jauh boleh dicuri.'],
  [52,'🏡','Kenderaan balik sendiri & batal projek','Bila anda tidur, kenderaan <b>berhampiran rumah dipulangkan ke tempat letak</b> dengan selamat. Tapi kenderaan yang <b>ditinggal jauh dari anda boleh dicuri</b>! Sawah, getah & sawit mesti di <b>satu lot tanah penuh</b>. Dan kini boleh <b>🗑️ Batal projek</b> tanaman atau ternakan (dapat sebahagian modal balik).'],
  [51,'🌾','Ladang besar memenuhi lot','<b>Sawah Padi, Kebun Getah & Ladang Sawit</b> kini dibina <b>memenuhi seluruh lot tanah</b> — sehingga 35 petak sawah, 48 pokok getah atau 24 pokok sawit. Hasil tuaian jauh lebih banyak & berbaloi!'],
 [50,'✨','Kampung lebih hidup','Watak kini <b>berjalan hayun tangan & kaki</b>, hasil tuaian <b>melompat keluar</b>, dan syiling <b>terbang ke dompet</b> bila jual. Lihat juga <b>burung</b> di langit, <b>rama-rama</b> di kebun, <b>kucing</b> di rumah dan <b>wau</b> terbang di atas sawah!'],
