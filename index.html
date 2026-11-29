@@ -1506,6 +1506,11 @@ function agentTasks(a,list){const T=[];a.wantFull=0;
 function lepakSpot(key){const ks=Object.keys(AG),ix=Math.max(0,ks.indexOf(key));let best=null;
  for(let j=0;j<S.decor.length;j++){const d=S.decor[j];if(!d||(d.t!=='wakaf'&&d.t!=='bangku'))continue;if(!best||d.t==='wakaf'&&best.t!=='wakaf')best=Object.assign({j},d)}
  if(!best)return null;const off=best.t==='wakaf'?[-1,1,0,-.5,.5][ix%5]:[-.5,.5][ix%2];return{x:best.x+off,z:best.z+(best.t==='wakaf'?(ix>2?.6:-.3):0),d:6,w:'Lepak di '+(best.t==='wakaf'?'pondok':'bangku'),sit:1,face:Math.PI*(ix%2?0:1)*0+0,id:'d'+best.j,f:()=>{}}}
+/* pekerja/pembantu tiada kerja: pusing-pusing periksa ladang seolah-olah ada kerja */
+function patrolSpot(list){const ok=list.map(j=>S.ents[j]).filter(E=>E&&E.st==='on');if(!ok.length)return null;const E=ok[Math.floor(Math.random()*ok.length)],r=Math.random;let x,z;
+ if(isRiver(E)){x=E.x+(r()-.5)*3;z=30.3}
+ else{const A=E.big?fieldArea(E):null;if(A){const z0=Math.min(A.zb,A.zf),z1=Math.max(A.zb,A.zf);x=E.x+A.x0+r()*(A.x1-A.x0);z=E.z+z0+r()*(z1-z0)}else{x=E.x+(r()-.5)*10;z=E.z+r()*5}}
+ return{x,z,d:1.2+r()*1.4,w:'Memeriksa ladang',f:()=>{},i:undefined}}
 function agentTick(dt,t){const day=S.min<1440&&hour()>=7&&hour()<19,defs=[];
  {const hl=S.ents.map((E,i)=>i).filter(i=>!S.ents[i].worker);for(let c=0;c<(S.helper||0);c++)defs.push([c?'helper'+c:'helper',hl,false,0xff8a1c,null])}
  S.ents.forEach((E,i)=>{if(E.worker&&E.st==='on')for(let c=0;c<E.worker;c++)defs.push([c?'w'+i+'_'+c:'w'+i,[i],true,0x1f6fb2,E])});
@@ -1517,7 +1522,7 @@ function agentTick(dt,t){const day=S.min<1440&&hour()>=7&&hour()<19,defs=[];
    if(bl>0&&!S.gud){const o=list.map(j=>S.ents[j]).find(E=>E&&E.st==='on');if(o)moveGoods(a.bag,o.store,load(a.bag));a.bag={}}
    if(bl>0&&S.gud&&(bl>=20||!T.some(t=>t.harvest))){a.task={x:GUD.x+(Math.random()-.5),z:GUD.z,d:.7,w:'Hantar ke stor rumah',f:()=>dumpBag(a)};a.ph='walk';a.t=0}
    else if(a.wantFull&&(!S.gud||gfree(null)<1)){a.full=1;if(!T.some(t=>!t.harvest)||bl>0){a.task={x:HOME.x+(key==='helper'?1.5:-1.5-Math.random()),z:HOME.z+1.8,d:3,w:'Menunggu — stor penuh',f:()=>{}};a.ph='walk';a.t=0;fullWarn()}else{const o=T.filter(t=>!t.harvest);const d2=o2=>(o2.x-n.position.x)**2+(o2.z-n.position.z)**2;o.sort((p,q)=>d2(p)-d2(q));a.task=o[0];a.ph='walk';a.t=0}}
-   else if(T.length){a.full=0;const d2=o=>(o.x-n.position.x)**2+(o.z-n.position.z)**2;T.sort((p,q)=>d2(p)-d2(q));a.task=T[0];a.ph='walk';a.t=0}else{const L=lepakSpot(key);if(L){a.task=L;a.ph=a.sitAt===L.id&&Math.hypot(L.x-n.position.x,L.z-n.position.z)<.4?'work':'walk';a.t=0;a.sitAt=L.id}else a.cd=2.5}}
+   else if(T.length){a.full=0;const d2=o=>(o.x-n.position.x)**2+(o.z-n.position.z)**2;T.sort((p,q)=>d2(p)-d2(q));a.task=T[0];a.ph='walk';a.t=0}else{const PT=patrolSpot(list);if(PT){a.task=PT;a.ph='walk';a.t=0}else{const L=lepakSpot(key);if(L){a.task=L;a.ph=a.sitAt===L.id&&Math.hypot(L.x-n.position.x,L.z-n.position.z)<.4?'work':'walk';a.t=0;a.sitAt=L.id}else a.cd=2.5}}}
   n.userData.crate.visible=!!(a.bag&&load(a.bag)>0);n.userData.warn.visible=!!(a.full&&a.task&&a.task.w==='Menunggu — stor penuh');const k=a.task;if(!k){n.userData.body.position.y=1.05;continue}
   if(a.ph==='walk'){n.position.y=0;let tx=k.x,tz=k.z;if((n.position.z<33.5)!==(k.z<33.5)){tx=BRX;tz=Math.abs(n.position.x-BRX)>.8?(n.position.z<33.5?29.4:38.6):(k.z<33.5?29.4:38.6)}const dx=tx-n.position.x,dz=tz-n.position.z,l=Math.hypot(dx,dz);
    if(l>.35||tx!==k.x||tz!==k.z){const st=Math.min(l,dt*3.8);n.position.x+=dx/l*st;n.position.z+=dz/l*st;n.rotation.y=Math.atan2(dx,dz);n.userData.body.position.y=1.05+Math.abs(Math.sin(t/80))*.05;swing(n,t/80,.55)}
@@ -1695,8 +1700,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=53;
+const GAME_VER=54;
 const NEWS=[
+ [54,'👷','Pekerja meronda ladang','Bila tiada kerja untuk dibuat, <b>pekerja & pembantu kini berjalan memeriksa ladang</b> — tak lagi berdiri diam atau duduk berehat.'],
  [53,'🌾','Ladang besar berpagar','<b>Sawah Padi, Kebun Getah & Ladang Sawit</b> kini berpagar kayu dengan pintu di depan — macam kebun sayur. Papan tanda lot tak lagi muncul selepas tanah dibeli. Kenderaan yang diletak dalam <b>10 m</b> dari tempat letak akan dipulangkan bila tidur; yang lebih jauh boleh dicuri.'],
  [52,'🏡','Kenderaan balik sendiri & batal projek','Bila anda tidur, kenderaan <b>berhampiran rumah dipulangkan ke tempat letak</b> dengan selamat. Tapi kenderaan yang <b>ditinggal jauh dari anda boleh dicuri</b>! Sawah, getah & sawit mesti di <b>satu lot tanah penuh</b>. Dan kini boleh <b>🗑️ Batal projek</b> tanaman atau ternakan (dapat sebahagian modal balik).'],
  [51,'🌾','Ladang besar memenuhi lot','<b>Sawah Padi, Kebun Getah & Ladang Sawit</b> kini dibina <b>memenuhi seluruh lot tanah</b> — sehingga 35 petak sawah, 48 pokok getah atau 24 pokok sawit. Hasil tuaian jauh lebih banyak & berbaloi!'],
