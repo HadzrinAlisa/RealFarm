@@ -283,6 +283,7 @@ const EXTRA=[[4,'📦 Stor Rumah 600 unit'],[6,'📦 Stor Rumah 1200 unit'],[2,'
 const lvBonus=()=>Math.min(.3,(S.lvl-1)*.03);
 function unlocksAt(L){const u=EXTRA.filter(e=>e[0]===L).map(e=>e[1]);Object.keys(DLV).forEach(k=>{if(DLV[k]===L&&L>1)u.push(DECOR[k].ic+' '+DECOR[k].n)});Object.keys(CROPS).forEach(c=>{if(CROPS[c].tier===L)u.push(CIC[c]+' Benih '+CROPS[c].n)});ORDER.forEach(t=>{if(PLV[t]===L)u.push(TYPES[t].ic+' Projek '+TYPES[t].n)});Object.keys(SLV).forEach(k=>{if(SLV[k]===L&&k!=='udang')u.push('🐟 Ikan '+SPECIES[k].n)});return u}
 function nextUnlock(){for(let L=S.lvl+1;L<=12;L++){const u=unlocksAt(L);if(u.length)return'Tahap '+L+': '+u.join(', ')}return'Semua sudah dibuka — teruskan besarkan ladang!'}
+const DAY_SECS=450;/* saat sebenar bagi satu hari dalam game (dahulu 300) */
 const BULAN=10;const MAXW=5,MAXH=5;const GAJI_HELPER=300;const GAJI={kebun:120,ayam:100,ikan:150,udang:200,kambing:150,lembu:250,kolam:130,padi:150,getah:140,sawit:180};
 const MAHIR={kebun:20,ayam:12,ikan:12,udang:12,kambing:12,lembu:12,kolam:12,padi:12,getah:12,sawit:12};
 const HOWMAHIR={kebun:'tuai sendiri (gred A = 2 mata, gred B = 1)',ayam:'jaga sendiri setiap hari: beri makan & kemas (1 mata sehari)',ikan:'beri makan & bersih jaring sendiri setiap hari, tuai sangkar (+5)',udang:'beri makan & bersih jaring sendiri setiap hari, tuai (+5)',kambing:'beri makan & kemas sendiri setiap hari, jual ternakan matang (+5)',lembu:'beri makan & kemas sendiri setiap hari, jual ternakan matang (+5)',kolam:'beri makan & bersih kolam sendiri setiap hari, tuai kolam (+5)',padi:'bajak, tabur, urus air & tuai sendiri (+1 hingga +4)',getah:'bubuh baja & toreh sendiri setiap pagi (+2)',sawit:'bubuh baja & tuai buah sendiri (+3)'};
@@ -1744,8 +1745,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=59;
+const GAME_VER=60;
 const NEWS=[
+ [60,'⏳','Masa berjalan lebih perlahan','Satu hari dalam game kini kira-kira <b>7½ minit</b> (dahulu 5 minit) — lebih masa untuk bekerja, memandu dan menjual sebelum kedai tutup.'],
  [59,'🎥','Kamera memandu lebih jauh','Bila naik kenderaan, kamera kini <b>lebih jauh dan tinggi</b>, dan menjauh lagi bila laju — jalan di depan nampak jelas. Cubit 2 jari untuk laras jarak.'],
  [58,'🚚','Maklumat muatan semasa memandu','Bila naik kenderaan, skrin kini tunjuk <b>waktu</b>, <b>apa yang dimuat</b>, <b>pasar mana nak jual</b> (jarak & anggaran harga) dan sama ada <b>Pasar Borong buka atau tutup</b>.'],
  [57,'🅿️','Susun tempat letak sendiri','Tempat letak <b>basikal, motosikal & pickup</b> kini boleh <b>dialih dan diputar</b> ke mana anda suka — percuma. Dekati tempat letak dan tekan <b>GUNA</b>, atau di rumah pilih <b>🅿️ Susun tempat letak</b>.'],
@@ -2342,7 +2344,7 @@ addEventListener('resize',resize);resize();applyQ(QL>=0?QL:(/iPhone|iPad|Android
 if(nWork()>=2)S.bulk=true;dress();fixRaga();VEH.forEach(v=>v.g.visible=S.veh[v.id].own&&!S.veh[v.id].stolen);buildParks();migrateBig();S.ents.forEach((_,i)=>buildEnt(i));
 camPos.set(player.position.x+10,12,player.position.z+18);
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;qTick(t);
- if(!modalOn&&!setup&&!build&&S.ents.length){S.min+=dt*(1440/300);if(S.min>=26*60)newDay('😵 Anda tertidur kerana terlalu lewat.')}
+ if(!modalOn&&!setup&&!build&&S.ents.length){S.min+=dt*(1440/DAY_SECS);if(S.min>=26*60)newDay('😵 Anda tertidur kerana terlalu lewat.')}
  presMove(dt);if(!modalOn)update(dt);else{if(inVeh)inVeh.sp*=.9;if(RIDE)rideTick(dt)}
  fishTick(dt);
  if(!busy&&capT>0){capT-=dt;if(capT<=0)$('#cap').classList.add('hide')}
