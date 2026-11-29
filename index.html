@@ -1511,12 +1511,30 @@ function patrolSpot(list){const ok=list.map(j=>S.ents[j]).filter(E=>E&&E.st==='o
  if(isRiver(E)){x=E.x+(r()-.5)*3;z=30.3}
  else{const A=E.big?fieldArea(E):null;if(A){const z0=Math.min(A.zb,A.zf),z1=Math.max(A.zb,A.zf);x=E.x+A.x0+r()*(A.x1-A.x0);z=E.z+z0+r()*(z1-z0)}else{x=E.x+(r()-.5)*10;z=E.z+r()*5}}
  return{x,z,d:1.2+r()*1.4,w:'Memeriksa ladang',f:()=>{},i:undefined}}
-function agentTick(dt,t){const day=S.min<1440&&hour()>=7&&hour()<19,defs=[];
+function agentDefs(){const defs=[];
  {const hl=S.ents.map((E,i)=>i).filter(i=>!S.ents[i].worker);for(let c=0;c<(S.helper||0);c++)defs.push([c?'helper'+c:'helper',hl,false,0xff8a1c,null])}
- S.ents.forEach((E,i)=>{if(E.worker&&E.st==='on')for(let c=0;c<E.worker;c++)defs.push([c?'w'+i+'_'+c:'w'+i,[i],true,0x1f6fb2,E])});
+ S.ents.forEach((E,i)=>{if(E.worker&&E.st==='on')for(let c=0;c<E.worker;c++)defs.push([c?'w'+i+'_'+c:'w'+i,[i],true,0x1f6fb2,E])});return defs}
+/* hujung hari kerja (7 malam / bila tidur): semua kerja yang masih ada disiapkan supaya tiada yang tertinggal */
+let catchDay=-1,wasDay=null;
+function workersFinishDay(){if(VISIT||catchDay===S.day)return;catchDay=S.day;let n=0;
+ for(const[key,list,paid,shirt]of agentDefs()){const a=agentNPC(key,shirt);a.paid=paid;
+  for(let it=0;it<300;it++){const T=agentTasks(a,list).filter(x=>!x.sit);if(!T.length)break;
+   for(const x of T){try{x.f()}catch(e){}n++;if(x.i!==undefined)refreshEnt(x.i)}
+   if(a.bag&&load(a.bag)>0)dumpBag(a)}
+  if(a.bag&&load(a.bag)>0)dumpBag(a);a.task=null}
+ if(n){save();lastChips=null}}
+function agentTick(dt,t){const day=S.min<1440&&hour()>=7&&hour()<19;
+ if(wasDay===true&&!day)workersFinishDay();wasDay=day;const defs=agentDefs();
  const live=new Set(defs.map(d=>d[0]));Object.keys(AG).forEach(k=>{if(!live.has(k)){AG[k].npc.visible=false;AG[k].task=null}});
- for(const[key,list,paid,shirt,own]of defs){const a=agentNPC(key,shirt),n=a.npc;a.paid=paid;n.visible=true;
-  if(!day){n.position.y=0;if(a.bag&&load(a.bag))dumpBag(a);a.full=0;a.task=null;n.userData.body.rotation.x=0;continue}
+ for(const[key,list,paid,shirt,own]of defs){const a=agentNPC(key,shirt),n=a.npc;a.paid=paid;
+  if(!day){if(a.home){n.visible=false;continue}n.visible=true;n.position.y=0;if(a.bag&&load(a.bag))dumpBag(a);a.full=0;a.task=null;n.userData.body.rotation.x=0;
+   /* lepas waktu kerja: berjalan pulang ke rumah, kemudian hilang dari ladang */
+   let tx=HOME.x+(key==='helper'?1.5:-1.5-(key.length%3)*.6),tz=HOME.z+1.8;if((n.position.z<33.5)!==(tz<33.5)){tx=BRX;tz=Math.abs(n.position.x-BRX)>.8?(n.position.z<33.5?29.4:38.6):(tz<33.5?29.4:38.6)}
+   const dx=tx-n.position.x,dz=tz-n.position.z,l=Math.hypot(dx,dz);
+   if(l>.5){const st=Math.min(l,dt*4.2);n.position.x+=dx/l*st;n.position.z+=dz/l*st;n.rotation.y=Math.atan2(dx,dz);n.userData.body.position.y=1.05+Math.abs(Math.sin(t/80))*.05;swing(n,t/80,.55)}
+   else if(tx===BRX){n.position.x=tx}else{a.home=1;n.visible=false}
+   continue}
+  a.home=0;n.visible=true;
   a.cd-=dt;
   if(!a.task&&a.cd<=0){const tk=new Set(Object.values(AG).filter(o=>o!==a&&o.task&&o.npc.visible).map(o=>o.task.x.toFixed(1)+','+o.task.z.toFixed(1)+o.task.w)),T=agentTasks(a,list).filter(t=>!tk.has(t.x.toFixed(1)+','+t.z.toFixed(1)+t.w)),bl=a.bag?load(a.bag):0;
    if(bl>0&&!S.gud){const o=list.map(j=>S.ents[j]).find(E=>E&&E.st==='on');if(o)moveGoods(a.bag,o.store,load(a.bag));a.bag={}}
@@ -1706,8 +1724,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=55;
+const GAME_VER=56;
 const NEWS=[
+ [56,'🏡','Pekerja siap kerja & balik rumah','Pekerja & pembantu kini <b>menyiapkan semua kerja hari itu</b> sebelum <b>7 malam</b>. Selepas itu mereka <b>berjalan pulang ke rumah</b> dan tiada lagi di ladang — esok pagi mereka datang bekerja semula.'],
  [55,'📧','Versi & maklum balas dalam Bantuan','Buka <b>❓ Bantuan</b> untuk lihat <b>versi game</b> anda, dan hantar <b>bug atau cadangan</b> terus melalui e-mel dari dalam game.'],
  [54,'👷','Pekerja meronda ladang','Bila tiada kerja untuk dibuat, <b>pekerja & pembantu kini berjalan memeriksa ladang</b> — tak lagi berdiri diam atau duduk berehat.'],
  [53,'🌾','Ladang besar berpagar','<b>Sawah Padi, Kebun Getah & Ladang Sawit</b> kini berpagar kayu dengan pintu di depan — macam kebun sayur. Papan tanda lot tak lagi muncul selepas tanah dibeli. Kenderaan yang diletak dalam <b>10 m</b> dari tempat letak akan dipulangkan bila tidur; yang lebih jauh boleh dicuri.'],
@@ -2037,7 +2056,7 @@ A.first=()=>{closeModal();S.tut=0;tutShow()};
 
 /* ================= HARI BARU ================= */
 function goHome(){if(inVeh)exitVeh(true);busy=null;player.position.set(HOME.x,0,HOME.z);player.rotation.y=0;target=null;pending=null;marker.visible=false;yaw=Math.PI*.15}
-function newDay(msg){const rode=inVeh;CH.ulatMati=0;CH.sakit=0;if(S.saman>0){const f=S.saman;pay(-Math.min(f,Math.max(0,S.money)),'Saman tertunggak');S.saman=0;setTimeout(()=>toast('📮 Saman tertunggak '+rm(f)+' dipotong'),2500)}S.day++;S.min=6*60;goHome();Object.keys(LOSS).forEach(k=>LOSS[k]=0);S.ents.forEach(dayEnt);
+function newDay(msg){const rode=inVeh;workersFinishDay();CH.ulatMati=0;CH.sakit=0;if(S.saman>0){const f=S.saman;pay(-Math.min(f,Math.max(0,S.money)),'Saman tertunggak');S.saman=0;setTimeout(()=>toast('📮 Saman tertunggak '+rm(f)+' dipotong'),2500)}S.day++;S.min=6*60;goHome();Object.keys(LOSS).forEach(k=>LOSS[k]=0);S.ents.forEach(dayEnt);
  S.decor.forEach(d=>{const F=d&&FRUIT[d.t];if(F){d.a=(d.a||0)+1;if(d.a%F.every===0)d.f=Math.min(F.max,(d.f||0)+F.n)}});
  const r=Math.random();S.weather=r<.55?0:r<.78?1:2;
  if(S.weather===2)S.ents.forEach(E=>{if(E.beds)E.beds.forEach(b=>{if(b.st==='tanam')b.w=true})});
