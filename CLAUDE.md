@@ -12,6 +12,7 @@ Simulator ladang/ternakan pendidikan bertema kampung Malaysia. Satu fail `index.
 - **Jangan force-push.** Guna `git push` biasa.
 - **"buat PWA"** = bina zip PWA (`index.html manifest.json sw.js icon-192.png icon-512.png`). Jangan bina kalau tak diminta.
 - Tanpa arahan di atas: ubah kod dan beritahu pemilik; jangan deploy.
+- Bila siap baiki/ubah sesuatu, **nyatakan nombor versi (V`GAME_VER`) kemas kini itu** dalam balasan supaya pemilik boleh semak di ❓ Bantuan dalam game (tulis juga sama ada live atau baru di `ujian`).
 - Commit mesti habis dengan baris atribusi yang diberi sistem.
 - Firebase: Claude tak boleh sambung. Pemilik terbitkan peraturan secara manual (RTDB `rooms`, `evs`, `gifts`; Firestore `saves`, `farms`, `visits`).
 
