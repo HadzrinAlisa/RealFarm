@@ -1784,8 +1784,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=61;
+const GAME_VER=62;
 const NEWS=[
+  [62,'🛻','Butang naik kenderaan lebih mudah','Dekat kenderaan (basikal, motosikal, pickup), butang <b>bulat besar</b> kini terus <b>NAIK</b>. <b>Alih tempat letak</b> dipindah ke butang kecil supaya tak tertekan silap.'],
  [61,'🚚','Pemandu Lori','Upah <b>🚚 Pemandu Lori</b> di Kedai Pertanian (perlu Stor Rumah). Setiap pagi dia datang dengan <b>lori sendiri</b> (Pickup anda tak digunakan), berulang-alik memuat hasil sayur, ikan, telur & susu dari Stor Rumah, jual di <b>Pasar Borong</b> pada 85% harga dan bawa pulang duitnya — anda bebas meneroka! Dia berulang-alik sehingga stor habis. Gaji RM350 sebulan, tolak minyak lori RM12 setiap perjalanan.'],
  [60,'⏳','Masa berjalan lebih perlahan','Satu hari dalam game kini kira-kira <b>8 minit</b> (dahulu 5 minit) — lebih masa untuk bekerja, memandu dan menjual sebelum kedai tutup.'],
  [59,'🎥','Kamera memandu lebih jauh','Bila naik kenderaan, kamera kini <b>lebih jauh dan tinggi</b>, dan menjauh lagi bila laju — jalan di depan nampak jelas. Cubit 2 jari untuk laras jarak.'],
@@ -2214,11 +2215,11 @@ function vehUse(o){if(o.park){parkNow();return}if(o.station){stnService(inVeh,'a
  const E=S.ents[o.ent],T=TYPES[E.t];E.check=S.day;const C=vcargo(inVeh);let got=[];
  for(const k of Object.keys(E.store)){const g=fit(C,vcap(inVeh),k,E.store[k]);if(g>0){got.push(g+' '+nameOf(k));put(E.store,k,-g)}}
  refreshEnt(o.ent);gainXP(2);say('📋 <b>'+T.n+'</b> disemak dari kenderaan'+(got.length?'. Dimuat: <b>'+got.join(', ')+'</b>':'')+(Object.keys(E.store).length?' · kenderaan penuh!':'')+(needsCare(E)?'<br>❗ Perlu dijaga — turun dan tekan GUNA.':''))}
-function use(){if(modalOn||setup||busy)return;const n=nearest();if(inVeh&&stranded(inVeh)&&(!n||!n.station)){const v=inVeh;exitVeh(true);towVeh(v);return}if(!n){if(!inVeh)say('Tiada apa-apa di sini. Ketuk batas, projek, gerai atau kedai.',4);return}
+function use(){if(modalOn||setup||busy)return;const n=nearest();if(!inVeh&&nearVeh()&&(!n||n.parkSpot)){toggleVeh();return}if(inVeh&&stranded(inVeh)&&(!n||!n.station)){const v=inVeh;exitVeh(true);towVeh(v);return}if(!n){if(!inVeh)say('Tiada apa-apa di sini. Ketuk batas, projek, gerai atau kedai.',4);return}
  if(inVeh){vehUse(n);return}if(n.ent!==undefined)S.ents[n.ent].check=S.day;const p=n.prim();if(p&&!p.dis)p.go();else if(p)say('💸 Duit tak cukup.')}
 $('#bUse').addEventListener('click',use);
 $('#bRun').addEventListener('click',()=>{run=!run;$('#bRun').classList.toggle('on',run)});
-$('#bVeh').addEventListener('click',toggleVeh);
+let bVehAlih=null;$('#bVeh').addEventListener('click',()=>{if(bVehAlih!==null&&!inVeh){const id=bVehAlih;if(!modalOn&&!busy)parkMoveStart(id);return}toggleVeh()});
 let chipList=[],lastChips=null,chipLock=0;
 $('#tray').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b||b.disabled||busy)return;const c=chipList[+b.dataset.c];if(c&&!(c.dis&&b.tagName!=='BUTTON')){const q=ev.target.closest('[data-q]');if(c.card&&!q)return;if(performance.now()<chipLock)return;chipLock=performance.now()+(q?120:280);c.go(q?+q.dataset.q:undefined);lastChips=null;try{hud()}catch(e){}}});
 document.querySelectorAll('#dpad button').forEach(b=>{const d=b.dataset.d;
@@ -2335,6 +2336,7 @@ function hud(){const n=nearest();
  document.body.classList.toggle('driving',!!inVeh);$('#stat').innerHTML=inVeh?vs:(typeof fbU!=='undefined'?(fbU?'<span class="gok" data-cloud="1">☁️ <b>'+((fbU.displayName||fbU.email||'').split(' ')[0])+'</b> ✓</span>':'<span class="gno" data-cloud="1">⚠️ Belum log masuk Gmail</span>'):'')+'<span>Hari <b>'+S.day+'</b> · Bln '+bulan()+'</span><span>🕐 <b>'+clock()+'</b></span><span>'+WEA[S.weather].join(' ')+'</span><span>💰 <b>'+rm(S.money)+'</b></span><span>🎒 <b class="'+(bl>=BEGCAP?'full':'')+'">'+bl+'/'+BEGCAP+'</b></span><span>🪵 <b>'+S.kayu+'</b></span><span>⭐ <b>'+S.lvl+'</b></span>'+vs;
  {const T=task(),h='<div class="lbl">🎯 TUGAS SETERUSNYA'+(T[2]?'<i>'+T[2]+'</i>':'')+'</div><b>'+T[0]+'</b><small>'+T[1]+'</small>';if($('#taskT').innerHTML!==h)$('#taskT').innerHTML=h}
  let u=null;if(n&&!busy){if(inVeh)u=n.park?['🅿️','Parking']:n.borong?[MKTI[n.borong].ic,'Jual di '+n.bname]:n.agro?n.vlab:n.gud?['📦','Muat dari stor']:n.station?['⛽','Isi & repair']:['📋','Semak & muat'];else if(inVeh&&stranded(inVeh))u=['📞','Panggil tunda'];else{const p=n.prim();if(p)u=[p.ic,p.l]}}
+ {const nv0=!inVeh&&!busy&&nearVeh();if(nv0&&(!n||n.parkSpot))u=nv0.id==='moto'?['🚲','NAIK BASIKAL']:nv0.id==='motor'?['🛵','NAIK MOTOSIKAL']:['🛻','NAIK PICKUP']}
  const key=(inVeh?'v':'')+(busy?'busy':'')+(u?u.join():'none');
  if(key!==lastUse){lastUse=key;const b=$('#bUse');b.classList.toggle('hide',!!inVeh&&!u);b.querySelector('.ic').textContent=busy?'⏳':u?u[0]:'✋';$('#useL').textContent=busy?'Sedang buat…':u?u[1]:'GUNA';b.style.opacity=u&&!busy?1:.6}
  chipList=build?buildChips():trayMode==='nav'?navChips():(!n||inVeh||busy||!n.chips)?[]:n.chips();const ck=(build?build.mode+build.sel:'')+trayMode+chipList.map(c=>c.l+(c.dis?1:0)+(c.on?1:0)+(c.card?c.card.own:'')+(c.head||'')).join('|');
@@ -2345,7 +2347,8 @@ function hud(){const n=nearest();
     '<span class="r g"><span>Jimat</span><b>+'+rmS(d.gain)+'</b></span>'+(d.lock?'<span class="buy">🔒 Tahap '+d.lock+'</span>':S.money<d.cost?'<span class="buy">Duit tak cukup</span>':'<span class="buys">'+[1,5,10].map(q=>'<span class="buy" data-q="'+q+'">+'+q+'</span>').join('')+'</span>')+'</div>'}
    return'<button data-c="'+i+'" class="'+(c.on?'pri':'')+'" '+(c.dis?'disabled':'')+'>'+c.l+'</button>'}).join('')}
  const nv=inVeh||nearVeh();const bv=$('#bVeh');bv.classList.toggle('hide',!nv||!!setup||!!busy);
- bv.textContent=inVeh?'🚶 TURUN':nv?(nv.id==='moto'?'🚲 NAIK BASIKAL':nv.id==='motor'?'🛵 NAIK MOTOSIKAL':'🛻 NAIK PICKUP'):'';
+ bVehAlih=!inVeh&&nv&&n&&n.parkSpot?n.parkSpot:null;bv.style.minWidth=bVehAlih!==null?'0':'';bv.style.height=bVehAlih!==null?'40px':'';bv.style.opacity=bVehAlih!==null?.8:'';
+ bv.textContent=inVeh?'🚶 TURUN':bVehAlih!==null?'🅿️ Alih tempat letak':nv?(nv.id==='moto'?'🚲 NAIK BASIKAL':nv.id==='motor'?'🛵 NAIK MOTOSIKAL':'🛻 NAIK PICKUP'):'';
  $('#acts').style.display=build?'none':'';document.body.classList.toggle('bnr',!!(build||setup));$('#bRun').classList.toggle('hide',!!inVeh);$('#dpad').classList.toggle('hide',!inVeh);$('#left').classList.toggle('veh',!!inVeh)}
 function task(){if(build)return build.mode==='buang'?['Buang hiasan','Ketuk hiasan yang mahu dibuang. Anda dapat semula separuh harga.']:build.mode==='alih'?(build.moving!==undefined?['Alihkan '+DECOR[build.sel].n,'Ketuk tanah di tempat baru, ↻ putar jika perlu, kemudian ✓ Letak.']:['Pilih barang untuk dialih','Ketuk hiasan yang sudah dibina.']):['Bina hiasan','Pilih barang di bar bawah → ketuk tanah → ✓ Letak.'];
  if(setup&&setup.park)return['Alih tempat letak','Ketuk tanah untuk gerak, ↺ ↻ untuk pusing. Hijau = boleh. Tekan ✓ Letak atau ✕ Batal.'];
