@@ -1550,22 +1550,22 @@ function driverReset(){if(S.trip)driverBack();DRV.ph='idle';DRV.path=[];if(DRV.m
 function driverTick(dt){if(VISIT)return;const D=DRV;
  if(!S.driver){if(D.ph!=='idle'||(D.m&&D.m.visible)){D.ph='idle';D.path=[];if(D.m)D.m.visible=false}return}
  if(!D.m)D.m=mkLori();const m=D.m,P=drvStop();if(S.trip&&D.ph==='idle')D.ph='away';
- if(D.ph==='idle'){if(S.dDay===S.day||S.min<8*60||S.min>12.5*60||!S.gud)return;
+ if(D.ph==='idle'){if(D.cool>0){D.cool-=dt;return}if(S.min<8*60||S.min>13.5*60||S.min>=1440||!S.gud)return;/* boleh berulang-alik sehingga stor habis; pulang sebelum pasar tutup 3 petang */
   if(Object.keys(S.gstore||{}).reduce((a,k)=>a+(S.gstore[k]>0&&DRV_SELL(k)?priceOf(k)*S.gstore[k]*RATE.borong:0),0)<DRV_FUEL*2.5)return;/* tak berbaloi bawa lori kalau hasil terlalu sedikit */
-  m.position.set(P.x,0,DRV_ROAD);m.rotation.y=0;m.userData.ld.visible=false;m.visible=true;S.dDay=S.day;drvGo([[P.x,P.z]],'load');return}
+  m.position.set(P.x,0,DRV_ROAD);m.rotation.y=0;m.userData.ld.visible=false;m.visible=true;drvGo([[P.x,P.z]],'load');return}
  if(D.ph==='drive'){const t=D.path[0];if(!t){D.ph=D.after;D.t=0;return}
   const dx=t[0]-m.position.x,dz=t[1]-m.position.z,l=Math.hypot(dx,dz);if(l<.4){D.path.shift();return}
-  const st=Math.min(l,dt*(D.after==='load'||D.after==='unload'?9:14));m.position.x+=dx/l*st;m.position.z+=dz/l*st;m.rotation.y=Math.atan2(dx,dz);return}
+  const st=Math.min(l,dt*(D.after==='load'||D.after==='unload'?9:16));m.position.x+=dx/l*st;m.position.z+=dz/l*st;m.rotation.y=Math.atan2(dx,dz);return}
  if(D.ph==='load'){D.t+=dt;if(D.t<2.5)return;
   let rem=DRV_CAP;const L={},ks=Object.keys(S.gstore||{}).filter(k=>S.gstore[k]>0&&DRV_SELL(k)).sort((a,b)=>priceOf(b)-priceOf(a));
   for(const k of ks){const w=WT(k);let n=Math.min(S.gstore[k],Math.floor(rem/w*10)/10);if(k==='telur'||k.startsWith('ikan_'))n=Math.floor(n);if(n<=0)continue;L[k]=n;rem-=n*w;put(S.gstore,k,-n)}
-  if(Object.keys(L).length){S.trip={day:S.day,end:S.min+90,load:L};m.userData.ld.visible=true;gudFill();save();
-   toast('🚚 Pemandu muat hasil & ke Pasar Borong…');say('🚚 <b>Pemandu lori</b> datang dengan lori sendiri, memuat hasil dari Stor Rumah ('+Object.keys(L).map(k=>L[k]+' '+nameOf(k)).join(', ')+') dan bertolak ke <b>Pasar Borong</b>. Dia pulang kira-kira 1½ jam kemudian.',10)}
-  drvGo([[P.x,DRV_ROAD],[-150,DRV_ROAD]],'gone');return}
- if(D.ph==='gone'){m.visible=false;D.ph=S.trip?'away':'idle';return}
- if(D.ph==='away'){if(S.trip&&(S.day!==S.trip.day||S.min>=S.trip.end)){m.position.set(-150,0,DRV_ROAD);m.userData.ld.visible=true;m.visible=true;drvGo([[P.x,DRV_ROAD],[P.x,P.z]],'unload')}
+  if(Object.keys(L).length){S.trip={day:S.day,end:S.min+60,load:L};m.userData.ld.visible=true;gudFill();save();
+   toast('🚚 Pemandu muat hasil & ke Pasar Borong…');say('🚚 <b>Pemandu lori</b> datang dengan lori sendiri, memuat hasil dari Stor Rumah ('+Object.keys(L).map(k=>L[k]+' '+nameOf(k)).join(', ')+') dan bertolak ke <b>Pasar Borong</b>. Dia pulang kira-kira 1 jam kemudian.',10)}
+  drvGo([[P.x,DRV_ROAD],[-110,DRV_ROAD]],'gone');return}
+ if(D.ph==='gone'){m.visible=false;D.cool=4;D.ph=S.trip?'away':'idle';return}
+ if(D.ph==='away'){if(S.trip&&(S.day!==S.trip.day||S.min>=S.trip.end)){m.position.set(-110,0,DRV_ROAD);m.userData.ld.visible=true;m.visible=true;drvGo([[P.x,DRV_ROAD],[P.x,P.z]],'unload')}
   else if(!S.trip)D.ph='idle';return}
- if(D.ph==='unload'){D.t+=dt;if(D.t<2)return;driverBack();m.userData.ld.visible=false;drvGo([[P.x,DRV_ROAD],[150,DRV_ROAD]],'gone')}}
+ if(D.ph==='unload'){D.t+=dt;if(D.t<2)return;driverBack();m.userData.ld.visible=false;drvGo([[P.x,DRV_ROAD],[110,DRV_ROAD]],'gone')}}
 function driverBack(){const t=S.trip;if(!t)return;S.trip=null;
  let tot=0;const items=[];for(const k in t.load){tot+=priceOf(k)*t.load[k]*RATE.borong*(1+lvBonus());items.push(t.load[k]+' '+nameOf(k))}
  const gross=Math.round(tot*10)/10,net=Math.max(0,Math.round((tot-DRV_FUEL)*10)/10);
@@ -1786,7 +1786,7 @@ A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
 const GAME_VER=61;
 const NEWS=[
- [61,'🚚','Pemandu Lori','Upah <b>🚚 Pemandu Lori</b> di Kedai Pertanian (perlu Stor Rumah). Setiap pagi dia datang dengan <b>lori sendiri</b> (Pickup anda tak digunakan), muat hasil sayur, ikan, telur & susu dari Stor Rumah, jual di <b>Pasar Borong</b> pada 85% harga dan bawa pulang duitnya — anda bebas meneroka! Gaji RM350 sebulan, tolak minyak lori RM12 setiap perjalanan.'],
+ [61,'🚚','Pemandu Lori','Upah <b>🚚 Pemandu Lori</b> di Kedai Pertanian (perlu Stor Rumah). Setiap pagi dia datang dengan <b>lori sendiri</b> (Pickup anda tak digunakan), berulang-alik memuat hasil sayur, ikan, telur & susu dari Stor Rumah, jual di <b>Pasar Borong</b> pada 85% harga dan bawa pulang duitnya — anda bebas meneroka! Dia berulang-alik sehingga stor habis. Gaji RM350 sebulan, tolak minyak lori RM12 setiap perjalanan.'],
  [60,'⏳','Masa berjalan lebih perlahan','Satu hari dalam game kini kira-kira <b>8 minit</b> (dahulu 5 minit) — lebih masa untuk bekerja, memandu dan menjual sebelum kedai tutup.'],
  [59,'🎥','Kamera memandu lebih jauh','Bila naik kenderaan, kamera kini <b>lebih jauh dan tinggi</b>, dan menjauh lagi bila laju — jalan di depan nampak jelas. Cubit 2 jari untuk laras jarak.'],
  [58,'🚚','Maklumat muatan semasa memandu','Bila naik kenderaan, skrin kini tunjuk <b>waktu</b>, <b>apa yang dimuat</b>, <b>pasar mana nak jual</b> (jarak & anggaran harga) dan sama ada <b>Pasar Borong buka atau tutup</b>.'],
