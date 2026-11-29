@@ -330,12 +330,12 @@ const rm=v=>'RM '+(+v).toFixed(2);const rmS=v=>'RM'+(Math.round(v*100)%100?(+v).
 
 /* ================= THREE ================= */
 const R=new THREE.WebGLRenderer({antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
 $('#game').appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x9fd8f0,70,150);
 const cam=new THREE.PerspectiveCamera(40,1,.1,320);
 const hemi=new THREE.HemisphereLight(0xe8f6ff,0x56743a,.7);
-const sun=new THREE.DirectionalLight(0xfff0d0,.9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new THREE.DirectionalLight(0xfff0d0,.9);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
 Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:160});sun.shadow.camera.updateProjectionMatrix();
 scene.add(hemi,sun,sun.target);
 const matCache={};const M=c=>matCache[c]||(matCache[c]=new THREE.MeshLambertMaterial({color:c}));
@@ -1343,9 +1343,10 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=44;
+const GAME_VER=45;
 const NEWS=[
- [44,'🔄','Putar 360° & ramai pekerja','Dalam <b>🔨 Mod Bina</b>, semua hiasan kini boleh dipusing <b>360°</b> (↺ ↻ setiap 15°) — tarik jari untuk bina pagar/pokok ikut <b>apa-apa arah</b>, termasuk serong! Anda juga boleh upah <b>lebih dari seorang</b> Pembantu Am atau pekerja untuk ladang besar (gaji ikut bilangan). 📦 Stor Rumah kini dibuka bila anda <b>naik taraf rumah</b>.'],
+ [45,'⚡','Lebih lancar & pilihan Grafik','Gerakan pemain lain dan kenderaan kini <b>lebih lancar</b>, tumpang kenderaan lebih stabil. Telefon perlahan? Buka <b>☰ → ⚙️ Grafik</b> dan pilih Rendah / Sederhana / Auto.'],
+[44,'🔄','Putar 360° & ramai pekerja','Dalam <b>🔨 Mod Bina</b>, semua hiasan kini boleh dipusing <b>360°</b> (↺ ↻ setiap 15°) — tarik jari untuk bina pagar/pokok ikut <b>apa-apa arah</b>, termasuk serong! Anda juga boleh upah <b>lebih dari seorang</b> Pembantu Am atau pekerja untuk ladang besar (gaji ikut bilangan). 📦 Stor Rumah kini dibuka bila anda <b>naik taraf rumah</b>.'],
 [43,'🛻','Tumpang & gotong-royong','Semasa melawat, dekati kenderaan tuan ladang dan tekan <b>Tumpang</b>. Anda juga boleh <b>tolong siram, tuai & sembur ulat</b> di kebun kawan — dapat upah <b>RM100</b> (sekali sehari bagi setiap ladang)!'],
  [42,'👋','Lawat kawan secara langsung','Bila kawan melawat ladang anda, anda nampak watak mereka berjalan (dengan nama di atas kepala) — dan mereka nampak anda. Setiap pemain kekal dengan pakaian sendiri.'],
  [41,'✏️','Bina banyak sekaligus','Dalam Mod Bina 🔨, <b>tarik jari</b> di tanah untuk bina laluan batu satu kawasan, atau pagar & pokok sebaris. Di tab 🗑️ Buang, tarik jari untuk buang banyak sekaligus!'],
@@ -1361,30 +1362,36 @@ function newsCheck(){const seen=S.seenVer||34;if(!hadSave||VISIT){S.seenVer=GAME
 
 /* ================= KEHADIRAN MASA NYATA — lancar (Realtime Database, 10x sesaat + interpolasi) ================= */
 const PRES={};let rtFail=false,presUnsub=null,presT=0,presHost=null,presSeen=new Set(),RT=null,meRef=null,roomRef=null,lastSent=null,lastSentT=0;
-const INTERP=180; // ms di belakang masa nyata supaya gerakan lancar
+const INTERP=200;let SVOFF=0; // ms di belakang masa nyata; masa pengirim (server) dipakai supaya jitter rangkaian tidak menyebabkan tersentak
 function presAvatar(id,o){let a=PRES[id];if(!a){const g=person(o.x,o.z,0x2f8f5b,null);const hg=new THREE.Group(),ag=new THREE.Group();g.add(hg,ag);
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex(o.n||o.name||'Pemain'),depthTest:false}));tag.scale.set(2.6,.65,1);tag.position.y=2.6;g.add(tag);
   a=PRES[id]={g,hg,ag,w:'',buf:[],last:0}}
  const wear=o.w||o.wear,wk=JSON.stringify(wear||{});if(a.w!==wk){a.w=wk;dressOn(wear,a.g.userData.body,a.g.userData.legs,a.hg,a.ag)}
- const now=performance.now();a.buf.push({t:now,x:o.x,z:o.z,r:o.r??o.ry??0,m:o.m});a.v=o.v||0;a.rd=o.rd||0;a.name=o.n||o.name||'Pemain';if(a.buf.length>30)a.buf.shift();a.last=Date.now();a.g.visible=true;return a}
+ const nowT=Date.now(),T=(typeof o.t==='number'&&RT)?o.t-SVOFF:nowT,L=a.buf[a.buf.length-1];if(L&&T<=L.t){if(T===L.t){a.last=nowT;return a}}else{a.buf.push({t:T>nowT+500?nowT:T,x:o.x,z:o.z,r:o.r??o.ry??0,m:o.m})}a.v=o.v||0;a.rd=o.rd||0;a.name=o.n||o.name||'Pemain';if(a.buf.length>40)a.buf.shift();a.last=nowT;a.g.visible=true;return a}
 function presGone(id){const a=PRES[id];if(!a)return;scene.remove(a.g);if(a.g.parent)a.g.parent.remove(a.g);delete PRES[id];presSeen.delete(id)}
 function nameTex(t){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(20,40,25,.8)';g.beginPath();g.roundRect?g.roundRect(4,8,248,48,20):g.rect(4,8,248,48);g.fill();g.fillStyle='#ffd23f';g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(t).slice(0,14),128,33);return new THREE.CanvasTexture(c)}
 function hello(id,o){if(presSeen.has(id))return;presSeen.add(id);const nm=o.n||o.name||'Pemain';toast(VISIT?(id===presHost?'👋 '+nm+' (tuan ladang) ada di sini!':'👋 '+nm+' turut melawat'):'👋 '+nm+' sedang melawat ladang anda!');SFX.pop()}
 function presStart(){if(!fbU||presUnsub)return;presHost=VISIT?VISIT.host:fbU.uid;if(!presHost)return;
- try{if(!rtFail&&window.firebase&&firebase.database){RT=firebase.database();let ok=false;RT.ref('.info/connected').on('value',v=>{if(v.val())ok=true});setTimeout(()=>{if(!ok&&RT){console.warn('RTDB tak bersambung — guna Firestore');try{roomRef.off()}catch(e){}RT=null;meRef=null;rtFail=true;presUnsub=null;presStart()}},7000);roomRef=RT.ref('rooms/'+presHost);meRef=roomRef.child(fbU.uid);meRef.onDisconnect().remove();
+ try{if(!rtFail&&window.firebase&&firebase.database){RT=firebase.database();try{RT.ref('.info/serverTimeOffset').on('value',v=>{SVOFF=+v.val()||0})}catch(e){}let ok=false;RT.ref('.info/connected').on('value',v=>{if(v.val())ok=true});setTimeout(()=>{if(!ok&&RT){console.warn('RTDB tak bersambung — guna Firestore');try{roomRef.off()}catch(e){}RT=null;meRef=null;rtFail=true;presUnsub=null;presStart()}},7000);roomRef=RT.ref('rooms/'+presHost);meRef=roomRef.child(fbU.uid);meRef.onDisconnect().remove();
    const on=d=>{if(d.key===fbU.uid)return;const o=d.val();if(!o)return;presAvatar(d.key,o);hello(d.key,o)};
    roomRef.on('child_added',on);roomRef.on('child_changed',on);roomRef.on('child_removed',d=>presGone(d.key));presUnsub=()=>roomRef.off();return}}catch(e){console.warn('RTDB',e);RT=null}
  // sandaran: Firestore (lebih perlahan)
  presUnsub=fbDb.collection('visits').doc(presHost).collection('v').onSnapshot(q=>{const now=Date.now();q.docs.forEach(d=>{if(d.id===fbU.uid)return;const o=d.data();if(!o||now-(o.ts||0)>20000)return;presAvatar(d.id,o);hello(d.id,o)})},e=>console.warn(e))}
-function presSample(a,t){const B=a.buf;if(!B.length)return null;if(t<=B[0].t)return B[0];for(let k=B.length-1;k>0;k--){if(B[k-1].t<=t){const p=B[k-1],q=B[k],f=Math.min(1,(t-p.t)/Math.max(1,q.t-p.t));return{x:p.x+(q.x-p.x)*f,z:p.z+(q.z-p.z)*f,r:q.r,m:q.m}}}return B[B.length-1]}
-function presTick(dt){const now=Date.now(),pn=performance.now();
- for(const id in PRES){const a=PRES[id];if(now-a.last>(RT?60000:20000)){a.g.visible=false;continue}const sm=presSample(a,pn-INTERP);if(!sm)continue;const g=a.g.position,mv=Math.hypot(sm.x-g.x,sm.z-g.z);
+const angL=(a,b,f)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*f};
+function presSample(a,t){const B=a.buf,n=B.length;if(!n)return null;if(t<=B[0].t)return B[0];
+ if(t>=B[n-1].t){const q=B[n-1];if(n<2)return q;const p=B[n-2],gap=q.t-p.t;if(gap<=0||gap>350)return q;const ex=Math.min(t-q.t,140),k=ex/gap;return{x:q.x+(q.x-p.x)*k,z:q.z+(q.z-p.z)*k,r:angL(p.r,q.r,1+k),m:q.m}}
+ for(let k=n-1;k>0;k--){if(B[k-1].t<=t){const p=B[k-1],q=B[k],f=Math.min(1,(t-p.t)/Math.max(1,q.t-p.t));return{x:p.x+(q.x-p.x)*f,z:p.z+(q.z-p.z)*f,r:angL(p.r,q.r,f),m:q.m}}}return B[n-1]}
+function presMove(dt){const now=Date.now();
+ for(const id in PRES){const a=PRES[id];if(now-a.last>(RT?60000:20000)){a.g.visible=false;continue}const sm=presSample(a,now-INTERP);if(!sm)continue;const g=a.g.position,mv=Math.hypot(sm.x-g.x,sm.z-g.z);
   remoteVeh(a);if(a.v){a.g.rotation.y=sm.r;g.y=a.v==='car'?.35:.38}else if(a.rd){g.y=.5}else{g.y=0;if(mv>.01)a.g.rotation.y=Math.atan2(sm.x-g.x,sm.z-g.z)}g.x=sm.x;g.z=sm.z;a.walk=(a.walk||0)+(mv>.005?dt*12:0);a.g.userData.body.position.y=1.05+(mv>.005?Math.abs(Math.sin(a.walk))*.06:0);
-  if(a.g.userData.legs)a.g.userData.legs.scale.y=mv>.005?1-Math.abs(Math.sin(a.walk))*.12:1}
+  if(a.g.userData.legs)a.g.userData.legs.scale.y=mv>.005?1-Math.abs(Math.sin(a.walk))*.12:1}}
+function presTick(dt){const now=Date.now(),pn=performance.now();
  if(!fbU||!presHost)return;const others=Object.values(PRES).some(a=>now-a.last<20000);if(!VISIT&&!others)return; // tuan hanya hantar bila ada pelawat
  const P=inVeh?inVeh.g.position:player.position,cur={x:Math.round(P.x*100)/100,z:Math.round(P.z*100)/100,r:Math.round((inVeh?inVeh.h:player.rotation.y)*100)/100};
- if(RT&&meRef){const moved=!lastSent||(lastSent.v!==(inVeh?inVeh.id:0))||(lastSent.rd!==(RIDE?1:0))||Math.abs(cur.x-lastSent.x)+Math.abs(cur.z-lastSent.z)>.03||Math.abs(cur.r-lastSent.r)>.05;
-  if((moved&&pn-lastSentT>100)||pn-lastSentT>3000){lastSentT=pn;lastSent=Object.assign(cur,{v:inVeh?inVeh.id:0,rd:RIDE?1:0});meRef.set({n:(fbU.displayName||'Petani').split(' ')[0],w:S.wear,x:cur.x,z:cur.z,r:cur.r,v:inVeh?inVeh.id:0,rd:RIDE?RIDE.host:0,t:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}return}
+ if(RT&&meRef){const wk=JSON.stringify(S.wear||{}),vv=inVeh?inVeh.id:0,moved=!lastSent||lastSent.v!==vv||lastSent.rd!==(RIDE?1:0)||Math.abs(cur.x-lastSent.x)+Math.abs(cur.z-lastSent.z)>.02||Math.abs(cur.r-lastSent.r)>.03;
+  if((moved&&pn-lastSentT>80)||pn-lastSentT>3000){lastSentT=pn;const full=!lastSent||lastSent.wk!==wk;lastSent=Object.assign(cur,{v:vv,rd:RIDE?1:0,wk});
+   const pl={x:cur.x,z:cur.z,r:cur.r,v:vv,rd:RIDE?RIDE.host:0,t:firebase.database.ServerValue.TIMESTAMP};
+   if(full){pl.n=(fbU.displayName||'Petani').split(' ')[0];pl.w=S.wear;meRef.set(pl).catch(()=>{})}else meRef.update(pl).catch(()=>{})}return}
  presT-=dt;if(presT>0||!fbDb)return;presT=1.6;fbDb.collection('visits').doc(presHost).collection('v').doc(fbU.uid).set({name:(fbU.displayName||'Petani').split(' ')[0],wear:S.wear,x:cur.x,z:cur.z,ry:cur.r,ts:Date.now()}).catch(()=>{})}
 addEventListener('pagehide',()=>{try{if(meRef)meRef.remove();else if(fbU&&presHost)fbDb.collection('visits').doc(presHost).collection('v').doc(fbU.uid).delete()}catch(e){}});
 
@@ -1394,10 +1401,13 @@ function remoteVeh(a){if(a.vm&&a.vm.k===a.v)return;if(a.vm){a.g.remove(a.vm.g);a
  else{g=motorG(a.v==='moto'?0x1f9e8a:0xc62828,null);if(g.parent)g.parent.remove(g);g.position.y=-.38}
  a.g.add(g);a.vm={k:a.v,g}}
 let RIDE=null;
-const hostAv=()=>VISIT&&presHost&&PRES[presHost]&&Date.now()-PRES[presHost].last<8000?PRES[presHost]:null;
-function rideTick(dt){if(!RIDE)return false;const a=PRES[RIDE.host];if(!a||!a.v||Date.now()-a.last>8000){RIDE=null;toast('🚶 Anda turun dari kenderaan');return false}
- const sm=presSample(a,performance.now()-INTERP);if(!sm)return true;const f={x:Math.sin(sm.r),z:Math.cos(sm.r)},back=a.v==='car'?-1.6:-.55,side=a.v==='car'?.45:0;
- player.position.set(sm.x+f.x*back+f.z*side,a.v==='car'?.9:.45,sm.z+f.z*back-f.x*side);player.rotation.set(0,sm.r,0);return true}
+const hostAv=()=>VISIT&&presHost&&PRES[presHost]&&Date.now()-PRES[presHost].last<12000?PRES[presHost]:null;
+let rideLost=0;
+function rideTick(dt){if(!RIDE)return false;const a=PRES[RIDE.host];
+ if(!a||Date.now()-a.last>15000){RIDE=null;rideLost=0;toast('🚶 Anda turun dari kenderaan');return false}
+ if(!a.v){rideLost+=dt;if(rideLost>2.5){RIDE=null;rideLost=0;player.position.y=0;toast('🚶 Anda turun — tuan ladang sudah berhenti');return false}}else rideLost=0;
+ const g=a.g.position,r=a.g.rotation.y,f={x:Math.sin(r),z:Math.cos(r)},v=a.v||(a.vm?a.vm.k:'car'),back=v==='car'?-1.6:-.55,side=v==='car'?.45:0;
+ player.position.set(g.x+f.x*back+f.z*side,v==='car'?.9:.45,g.z+f.z*back-f.x*side);player.rotation.set(0,r,0);return true}
 const HELP_PAY=100;const hpDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function visitNearest(){const h=hostAv(),P=player.position;
  if(RIDE)return{x:P.x,z:P.z,prim:()=>({ic:'🚶',l:'Turun',go:()=>{RIDE=null;player.position.y=0;toast('🚶 Anda turun')}}),chips:()=>[]};
@@ -1485,9 +1495,11 @@ function loginGate(after,err){if(fbU){if(after)after();return}if(after!==undefin
   (LOGIN_REQ?'':'<p style="text-align:center"><button data-a="gLater" style="opacity:.75;font-size:13px">Mod ujian (pratonton sahaja)</button></p>'),true)}
 A.gLater=()=>{if(LOGIN_REQ)return;gateOpen=false;closeModal();runGate()};
 function requireLogin(after){if(!LOGIN_REQ&&!(()=>{try{return localStorage.getItem('rf_g')==='1'}catch(e){return false}})()){loginGate(after);return}
+ if(fbU){if(after)setTimeout(after,250);return}
  gateAfter=after||null;gateOpen=true;modal('<h2>⏳ Menyambung akaun…</h2><p>Sila tunggu sebentar.</p>',true);
+ const stuck=()=>document.getElementById('box').textContent.indexOf('Menyambung akaun')>=0,done=()=>{if(!stuck())return;gateOpen=false;closeModal();runGate()};setTimeout(()=>{if(!stuck())return;if(fbU)done();else loginGate(undefined,'Sambungan terlalu lambat. Tekan Log masuk untuk cuba lagi.')},12000);
  fbInit().then(ok=>{if(!ok){loginGate(undefined,'Tiada sambungan internet. Sambungkan internet, kemudian tekan Log masuk.');return}
-  Promise.race([authReady,new Promise(r=>setTimeout(()=>r(undefined),8000))]).then(u=>{if(fbU)return;loginGate(undefined)})})}
+  Promise.race([authReady,new Promise(r=>setTimeout(()=>r(undefined),8000))]).then(u=>{if(fbU||u){setTimeout(done,300);return}loginGate(undefined)})})}
 let gNag=0;setInterval(()=>{if(LOGIN_REQ||fbU||modalOn||inVeh||busy)return;gNag++;if(gNag%2===0)say('☁️ <b>Progress anda belum disimpan di akaun Google.</b> Tekan butang <b>☁️</b> di kanan atas untuk log masuk dengan Gmail — supaya progress tidak hilang.',8)},5*60*1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushCloud(true)});
 try{if(localStorage.getItem('rf_g')==='1')fbInit()}catch(e){}
@@ -1549,8 +1561,8 @@ A.bkBack=()=>{if(igP)igShow();else installGuide()};
 A.restoreUI=()=>modal('<h2>♻️ Pulihkan Progress</h2><p>Tampal kod sandaran anda di bawah. <b>Progress sekarang akan diganti.</b></p><textarea id="rsc" style="width:100%;height:110px;font-size:11px;border-radius:8px" placeholder="Tampal kod di sini"></textarea><p><button class="pri" data-a="restore">♻️ Pulihkan</button></p>');
 A.restore=()=>{const v=($('#rsc').value||'').trim();try{const j=decodeURIComponent(escape(atob(v)));const o=JSON.parse(j);if(!o||!o.veh||o.day===undefined)throw 0;noSave=true;localStorage.setItem(SAVE,j);localStorage.setItem('rf_inst','1');toast('✅ Progress dipulihkan!');setTimeout(()=>location.reload(),600)}catch(e){toast('❌ Kod tidak sah — semak semula')}};
 
-$('#bBuild').onclick=()=>{if(build)buildEnd();else buildStart()};$('#bHelp').onclick=helpModal;$('#bMore').onclick=()=>{if(modalOn)return;const it=[['bFarm','📋','Ladang saya'],['bAch','🏆','Pencapaian'],['bMis','🎯','Misi'],['bFr','🧑‍🤝‍🧑','Kawan'],['bRec','📒','Rekod wang'],['bHelp','❓','Bantuan']];if(typeof isGM!=='undefined'&&isGM)it.push(['bGM','🛠️','GM']);const ach=Object.values(S.ach||{}).includes('ok');
- modal('<h2>☰ Menu</h2><div class="mgrid">'+it.map(x=>'<button data-a="mGo:'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+(x[0]==='bAch'&&ach?'<i class="dt"></i>':'')+'</button>').join('')+'</div>')};A.mGo=id=>{closeModal();setTimeout(()=>document.getElementById(id).click(),60)};$('#bAch').onclick=()=>{achCheck();achModal()};$('#bMis').onclick=misModal;$('#bFr').onclick=()=>{if(VISIT)return;frModal()};$('#bGM').onclick=()=>{if(isGM)gmPanel()};$('#stat').addEventListener('click',e=>{if(e.target.closest('[data-cloud]'))$('#bCloud').click()});$('#bCloud').onclick=()=>{if(fbU)modal('<h2>☁️ Simpanan Awan</h2>'+gCard());else loginGate(null)};$('#bBag').onclick=bagModal;$('#bRec').onclick=recModal;$('#bFarm').onclick=farmModal;
+$('#bBuild').onclick=()=>{if(build)buildEnd();else buildStart()};$('#bHelp').onclick=helpModal;$('#bMore').onclick=()=>{if(modalOn)return;const it=[['bFarm','📋','Ladang saya'],['bAch','🏆','Pencapaian'],['bMis','🎯','Misi'],['bFr','🧑‍🤝‍🧑','Kawan'],['bRec','📒','Rekod wang'],['bHelp','❓','Bantuan'],['gfx','⚙️','Grafik']];if(typeof isGM!=='undefined'&&isGM)it.push(['bGM','🛠️','GM']);const ach=Object.values(S.ach||{}).includes('ok');
+ modal('<h2>☰ Menu</h2><div class="mgrid">'+it.map(x=>'<button data-a="mGo:'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+(x[0]==='bAch'&&ach?'<i class="dt"></i>':'')+'</button>').join('')+'</div>')};A.mGo=id=>{closeModal();if(id==='gfx'){setTimeout(gfxModal,60);return}setTimeout(()=>document.getElementById(id).click(),60)};$('#bAch').onclick=()=>{achCheck();achModal()};$('#bMis').onclick=misModal;$('#bFr').onclick=()=>{if(VISIT)return;frModal()};$('#bGM').onclick=()=>{if(isGM)gmPanel()};$('#stat').addEventListener('click',e=>{if(e.target.closest('[data-cloud]'))$('#bCloud').click()});$('#bCloud').onclick=()=>{if(fbU)modal('<h2>☁️ Simpanan Awan</h2>'+gCard());else loginGate(null)};$('#bBag').onclick=bagModal;$('#bRec').onclick=recModal;$('#bFarm').onclick=farmModal;
 
 /* ================= MEMANCING (mini game) ================= */
 let fishS=null;
@@ -1874,13 +1886,24 @@ function task(){if(build)return build.mode==='buang'?['Buang hiasan','Ketuk hias
  if(hour()>=18||S.min>=1440)return['Tidur','Pulang ke rumah dan tekan GUNA.'];
  return['Semua beres! 🎉','Cuba projek baru, hias ladang (🔨), tukar baju di Butik atau pancing ikan.']}
 let last=performance.now(),hudT=0;const camPos=new THREE.Vector3(),look=new THREE.Vector3(),want=new THREE.Vector3(),wantL=new THREE.Vector3();
+const QN=['Rendah','Sederhana','Tinggi'];let QL=(()=>{try{const v=localStorage.getItem('rf_q');return v==='0'||v==='1'||v==='2'?+v:-1}catch(e){return-1}})(),QAUTO=QL<0,QCUR=2,shF=0;
+function applyQ(q,quiet){QCUR=q;const d=devicePixelRatio||1;R.setPixelRatio(q===2?Math.min(d,1.75):q===1?Math.min(d,1.25):1);
+ const sz=q===2?1536:q===1?1024:512;if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+ sun.castShadow=q>0;R.shadowMap.autoUpdate=q===2;shF=0;resize();if(!quiet)toast('⚙️ Grafik: '+QN[q]+(QAUTO?' (auto)':''))}
+let qAcc=0,qN=0,qBad=0,qPrev=0;
+function qTick(t){if(!qPrev){qPrev=t;return}const d=t-qPrev;qPrev=t;if(d>250||document.hidden||modalOn)return;qAcc+=d;qN++;
+ if(R.shadowMap.autoUpdate===false&&QCUR>0){shF++;if(shF%2===0)R.shadowMap.needsUpdate=true}
+ if(qN>=120){const ms=qAcc/qN;qAcc=0;qN=0;if(QAUTO&&QCUR>0){if(ms>27){if(++qBad>=2){qBad=0;applyQ(QCUR-1)}}else qBad=0}}}
+function gfxModal(){modal('<h2>⚙️ Grafik</h2><p>Kalau permainan rasa tersangkut-sangkut, pilih <b>Rendah</b> atau <b>Sederhana</b>. <b>Auto</b> menurunkan sendiri bila telefon terlalu perlahan.</p><div class="mgrid">'+
+  '<button data-a="gfx:auto" class="'+(QAUTO?'pri':'')+'"><span>🤖</span>Auto</button>'+QN.map((n,i)=>'<button data-a="gfx:'+i+'" class="'+(!QAUTO&&QL===i?'pri':'')+'"><span>'+['🪫','🔋','⚡'][i]+'</span>'+n+'</button>').join('')+'</div><p class="note">Sekarang: <b>'+QN[QCUR]+'</b>'+(QAUTO?' (auto)':'')+'</p>')}
+A.gfx=v=>{try{if(v==='auto'){QAUTO=true;QL=-1;localStorage.removeItem('rf_q');applyQ(/iPhone|iPad|Android/i.test(navigator.userAgent)?1:2)}else{QAUTO=false;QL=+v;localStorage.setItem('rf_q',String(QL));applyQ(QL)}}catch(e){}gfxModal()};
 function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?58:42;cam.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();
+addEventListener('resize',resize);resize();applyQ(QL>=0?QL:(/iPhone|iPad|Android/i.test(navigator.userAgent)?1:2),true);
 if(nWork()>=2)S.bulk=true;dress();fixRaga();VEH.forEach(v=>v.g.visible=S.veh[v.id].own);S.ents.forEach((_,i)=>buildEnt(i));
 camPos.set(player.position.x+10,12,player.position.z+18);
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;qTick(t);
  if(!modalOn&&!setup&&!build&&S.ents.length){S.min+=dt*(1440/300);if(S.min>=26*60)newDay('😵 Anda tertidur kerana terlalu lewat.')}
- if(!modalOn)update(dt);else if(inVeh)inVeh.sp*=.9;
+ presMove(dt);if(!modalOn)update(dt);else{if(inVeh)inVeh.sp*=.9;if(RIDE)rideTick(dt)}
  fishTick(dt);
  if(!busy&&capT>0){capT-=dt;if(capT<=0)$('#cap').classList.add('hide')}
  for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i];d.vy-=9*dt;d.m.position.y+=d.vy*dt;d.life-=dt;if(d.m.position.y<.1||d.life<=0){scene.remove(d.m);DROPS.splice(i,1)}}
