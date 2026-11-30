@@ -331,7 +331,7 @@ const fresh=()=>({jimat:0,day:1,min:7*60,money:500,weather:0,inv:{benih_kangkung
 let S=fresh();let hadSave=false;let VISIT=null;
 try{const t=localStorage.getItem(SAVE);hadSave=!!t;if(t){const o=JSON.parse(t);S=Object.assign(fresh(),o);if(o.tut===undefined)S.tut=99}}catch(e){}
 S.helper=+S.helper||0;(S.ents||[]).forEach(E=>{E.worker=+E.worker||0});S.beg=Math.min(BEGS.length-1,S.beg||0);BEGCAP=BEGS[S.beg].cap;
-try{const v=sessionStorage.getItem('rf_visit');if(v){const o=JSON.parse(v);VISIT={name:o.name,host:o.host,paid:o.paid||[]};S=Object.assign(fresh(),JSON.parse(o.data));if(o.wear)S.wear=o.wear;S.tut=99;S.homeOff=S.homeOff||{}}}catch(e){VISIT=null}
+try{const v=sessionStorage.getItem('rf_visit');if(v){const o=JSON.parse(v);VISIT={name:o.name,host:o.host,paid:o.paid||[],money:+o.money||0};S=Object.assign(fresh(),JSON.parse(o.data));try{S.money=Math.max(0,VISIT.money+((JSON.parse(localStorage.getItem('rf_pend')||'{}').m)||0))}catch(e){S.money=VISIT.money}S.log=[];S.inv={};if(o.wear)S.wear=o.wear;S.tut=99;S.homeOff=S.homeOff||{}}}catch(e){VISIT=null}
 let noSave=false,lastSaveStr='',bootSave=true,cloudDirty=false;const save=()=>{if(noSave||VISIT)return;VEH.forEach(v=>{S.veh[v.id].pos=[v.g.position.x,v.g.position.z,v.h]});const ts=S.ts;S.ts=0;const str=JSON.stringify(S);S.ts=ts;if(str!==lastSaveStr){if(lastSaveStr&&!bootSave){S.ts=Date.now();cloudDirty=true}lastSaveStr=str}bootSave=false;if(/github\.io$/.test(location.hostname)&&!window.__fbIn)return;try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
 const put=(o,k,n)=>{o[k]=Math.round(((o[k]||0)+n)*10)/10;if(o[k]<=0)delete o[k]};
 /* masukkan sebanyak muat; pulangkan kuantiti yang masuk */
@@ -1304,7 +1304,7 @@ function decorWhy(t,x,z,r,skip){if(lockL(DLV[t]||1))return'Dibuka di Tahap '+DLV
  for(let k=0;k<S.decor.length;k++){const d=S.decor[k];if(!d||k===skip)continue;if((d.t==='batu')!==(t==='batu'))continue;const[w2,d2]=fp(d.t,d.r);if(ov({x:d.x,z:d.z,w:w2,d:d2})&&obbOv(t,x,z,r,d.t,d.x,d.z,d.r,.04))return'Bertindih dengan hiasan lain'}
  return''}
 const canDecor=(t,x,z,r,skip)=>!decorWhy(t,x,z,r,skip);
-function buildStart(){if(modalOn||setup||busy||inVeh)return;closeModal();const f=camFwd();
+function buildStart(){if(VISIT){toast('🚫 Anda hanya melawat — tak boleh bina di ladang orang');return}if(modalOn||setup||busy||inVeh)return;closeModal();const f=camFwd();
  build={mode:'bina',sel:Object.keys(DECOR).find(t=>!lockL(DLV[t]||1)&&S.money>=DECOR[t].rm&&S.kayu>=DECOR[t].kayu)||'batu',r:0,x:Math.round(player.position.x+f.x*4),z:Math.round(player.position.z+f.z*4)};zoom=1.3;lastChips=null;buildDraw()}
 function moveCancel(){const b=build;if(!b||b.moving===undefined)return;const o=DEC[b.moving];o.g.visible=true;if(o.b)o.b.off=false;b.moving=undefined}
 function buildEnd(){moveCancel();build=null;ghostD.visible=false;clearG(prevG);$('#banner').classList.add('hide');zoom=1;lastChips=null;save()}
@@ -1623,7 +1623,7 @@ A.sgSave=(i,h)=>{const d=S.decor[+i];if(!d)return;let t=($('#sgTxt').value||'').
  const G=DEC[+i]&&DEC[+i].g;if(G&&G.userData.sign){const m=G.userData.sign;if(m.material.map)m.material.map.dispose();m.material=lamb(signT(signTxt(d.t,d),d.col,'#fff'))}
  save();closeModal();gainXP(1);say('✏️ Tulisan '+DECOR[d.t].n.toLowerCase()+' ditukar kepada <b>“'+signTxt(d.t,d).replace(/</g,'&lt;')+'”</b>.',6)};
 
-$('#box').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;const[f,...args]=b.dataset.a.split(':');if(f==='close')closeModal();else if(A[f])A[f](...args)});
+$('#box').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;const[f,...args]=b.dataset.a.split(':');if(VISIT&&!/^(close|visitEnd|gmGiftVisit|gmSendVisit|gmPanel|mGo|fbSend|gfx)$/.test(f)){toast('🚫 Anda hanya melawat — tak boleh ubah ladang ini');return}if(f==='close')closeModal();else if(A[f])A[f](...args)});
 $('#modal').addEventListener('click',ev=>{if(ev.target.id==='modal'&&!fishS&&$('#box [data-a=close]'))closeModal()});
 const bar=v=>'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';
 A.fire=i=>{const E=S.ents[i],n=E.worker||0;if(!n)return;if(E.owed){const sh=Math.round(E.owed/n*10)/10;pay(-sh,'Gaji akhir pekerja '+TYPES[E.t].n);E.owed=Math.max(0,E.owed-sh)}E.worker=n-1;if(!E.worker)E.owed=0;refreshEnt(+i);closeModal();save();say('👋 1 pekerja diberhentikan. Tinggal <b>'+E.worker+'</b> pekerja di '+TYPES[E.t].n+'.')};
@@ -1779,13 +1779,14 @@ async function frModal(){if(!fbU){modal('<h2>🧑‍🤝‍🧑 Kawan & Keduduka
   const rows=q.docs.filter(d=>!d.data().gm&&d.data().score>=0).map(d=>{const o=d.data();r++;const me=d.id===fbU.uid;return'<div class="row" style="'+(me?'background:rgba(255,210,63,.15);border-radius:8px':'')+'"><span>'+(r<=3?['🥇','🥈','🥉'][r-1]:r+'.')+' <b>'+(o.name||'Petani')+'</b>'+(me?' (anda)':'')+'<br><small>⭐ Tahap '+o.lvl+' · Hari '+o.day+' · 🥬 '+(o.kebun||0)+' kebun</small></span>'+(me?'':'<button data-a="visit:'+d.id+'">👀 Lawat</button>')+'</div>'}).join('');
   modal('<h2>🏅 Papan Kedudukan Petani</h2><p>Kod kawan anda: <b style="font-size:20px;letter-spacing:2px">'+myCode()+'</b> — kongsi supaya kawan boleh lawat ladang anda.</p><p style="display:flex;gap:6px"><input id="frc" placeholder="Masukkan kod kawan" style="flex:1;padding:10px;border-radius:10px;border:0;text-transform:uppercase"><button class="pri" data-a="visitCode">👀 Lawat</button></p>'+visSection()+onlSection()+'<h3>Top 20</h3>'+(typeof isGM!=='undefined'&&isGM?'<p><small>🛠️ Akaun GM anda tidak disenaraikan dalam kedudukan.</small></p>':'')+(rows||'<p>Belum ada petani lain.</p>'))}
  catch(e){modal('<h2>🏅 Papan Kedudukan</h2><p>⚠️ Tidak dapat memuat ('+(e.code||'ralat')+'). Pastikan peraturan Firestore untuk <b>farms</b> sudah dipasang.</p>')}}
-A.visit=async uid=>{try{const d=await fbDb.collection('farms').doc(uid).get();if(!d.exists){toast('Ladang tidak dijumpai');return}const o=d.data();await pushCloud(true);sessionStorage.setItem('rf_visit',JSON.stringify({name:o.name,data:o.data,host:uid,wear:S.wear,paid:(S.helpPaid||[]).filter(x=>x.endsWith('@'+hpDay()))}));noSave=true;toast('👀 Melawat ladang '+o.name+'…');setTimeout(()=>location.reload(),600)}catch(e){toast('⚠️ Gagal: '+(e.code||'ralat'))}};
+A.visit=async uid=>{try{const d=await fbDb.collection('farms').doc(uid).get();if(!d.exists){toast('Ladang tidak dijumpai');return}const o=d.data();await pushCloud(true);sessionStorage.setItem('rf_visit',JSON.stringify({name:o.name,data:o.data,host:uid,money:S.money,wear:S.wear,paid:(S.helpPaid||[]).filter(x=>x.endsWith('@'+hpDay()))}));noSave=true;toast('👀 Melawat ladang '+o.name+'…');setTimeout(()=>location.reload(),600)}catch(e){toast('⚠️ Gagal: '+(e.code||'ralat'))}};
 A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.length<4)return;try{const q=await fbDb.collection('farms').where('code','==',c).limit(1).get();if(q.empty){toast('Kod tidak dijumpai');return}A.visit(q.docs[0].id)}catch(e){toast('⚠️ Gagal: '+(e.code||'ralat'))}};
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=69;
+const GAME_VER=70;
 const NEWS=[
+  [70,'🛡️','Lawatan lebih adil','Pelawat <b>tak boleh bina</b> atau ubah ladang orang. Pelawat hanya boleh naik kenderaan dan tolong urus ladang & ternakan. Kalau ada belanja (benih, makanan, racun), ia ditolak dari <b>duit pelawat sendiri</b>, bukan duit tuan ladang.'],
   [69,'🚪','Tendang pelawat','Tuan ladang kini boleh <b>mengeluarkan pelawat</b> yang mengganggu: buka 🧑‍🤝‍🧑 Kawan, cari <b>Pelawat di ladang anda</b> dan tekan <b>🚪 Tendang</b>. Dia tak boleh masuk semula selama 10 minit.'],
   [68,'🤝','Gotong-royong & pandu di ladang kawan','Bila melawat, <b>masa, hari & cuaca ikut tuan ladang</b>. Anda boleh <b>tolong buat kerja</b> di <b>semua projek</b> (kebun, ternakan, padi, sawit, getah) — dekati kerja dan tekan butang <b>Tolong</b>, dapat upah RM100 sehari. Anda juga boleh <b>memandu kenderaan tuan ladang</b> dan dia nampak anda memandu. Panel lawatan kini kecil.'],
   [65,'🟢','Siapa online?','Lihat <b>pemain yang sedang online</b> di bar atas (🟢) dan dalam menu 🧑‍🤝‍🧑 Kawan. Ketuk <b>👀 Lawat</b> untuk melawat ladang mereka dan bermain bersama. Tak mahu dipaparkan? Tekan <b>🙈 Sembunyikan saya</b>.'],
@@ -1880,18 +1881,18 @@ function visitNearest(){const h=hostAv(),P=player.position;
  if(h&&h.v){const g=h.g.position;if((g.x-P.x)**2+(g.z-P.z)**2<9)return{x:g.x,z:g.z,prim:()=>({ic:h.v==='car'?'🛻':'🛵',l:'Tumpang '+h.name,go:()=>{RIDE={host:presHost};SFX.pop();toast('🛻 Anda menumpang '+h.name+'!')}}),chips:()=>[]}}
  if(!h)return null;const nw=performance.now();if(nw-vnT<250)return vnV;vnT=nw;
  let best=null,bd=6.25;
- S.ents.forEach((E,i)=>{if(!E||E.st!=='on')return;const a={paid:false,bag:{},wantFull:0};let L;try{L=agentTasks(a,[i])}catch(e){return}
+ S.ents.forEach((E,i)=>{if(!E||E.st!=='on')return;const a={paid:true,bag:{},wantFull:0};let L;try{L=agentTasks(a,[i])}catch(e){return}
   for(const T of L){if(T.sit)continue;const d=(T.x-P.x)**2+(T.z-P.z)**2;if(d<bd){bd=d;best={x:T.x,z:T.z,prim:()=>({ic:'🤝',l:'Tolong: '+T.w,go:()=>helpTask(T,i)}),chips:()=>[]}}}});
  return vnV=best}
 function pend(){try{return JSON.parse(localStorage.getItem('rf_pend')||'{}')}catch(e){return{}}}
 function helpPayOnce(){const pd=pend(),h=presHost?presHost+'@'+hpDay():0;pd.h=pd.h||[];if(h&&!(VISIT.paid||[]).includes(h)&&!pd.h.includes(h)){pd.h.push(h);pd.m=(pd.m||0)+HELP_PAY;pd.x=(pd.x||0)+30;localStorage.setItem('rf_pend',JSON.stringify(pd));SFX.coin();floatTxt('+RM'+HELP_PAY+' upah gotong-royong','#7dffb0');say('🤝 <b>Terima kasih kerana menolong!</b> Upah <b>'+rm(HELP_PAY)+'</b> akan masuk ke akaun anda bila balik ke ladang sendiri.<br><small>Upah diberi <b>sekali sehari bagi setiap ladang</b> — datang tolong lagi esok!</small>',7)}else toast('🤝 Terima kasih! (upah ladang ini sudah diterima hari ini — datang lagi esok)')}
 function helpTask(T,i){work('🤝','Menolong: '+T.w,Math.min(2.5,Math.max(.7,(T.d||1)*.6)),'tangan',()=>{
-  try{T.f()}catch(e){}refreshEnt(i);splash(T.x,T.z);
+  const m0=S.money;try{T.f()}catch(e){}const sp=Math.round((m0-S.money)*10)/10;if(sp>0){const pd=pend();pd.m=Math.round(((pd.m||0)-sp)*10)/10;localStorage.setItem('rf_pend',JSON.stringify(pd));toast('💸 Belanja '+rm(sp)+' ditolak dari duit anda')}refreshEnt(i);splash(T.x,T.z);
   try{firebase.database().ref('evs/'+presHost).push({by:fbU.uid,n:(fbU.displayName||'Kawan').split(' ')[0],t:'task',i,w:T.w,ts:Date.now()})}catch(e){}
   vnT=0;helpPayOnce()},{x:T.x,z:T.z})}
 let evUnsub=null,giftUnsub=null;
 function evStart(){if(!fbU||VISIT||evUnsub||!window.firebase||!firebase.database)return;try{const r=firebase.database().ref('evs/'+fbU.uid);
- r.on('child_added',d=>{const e=d.val();d.ref.remove().catch(()=>{});if(!e||Date.now()-(e.ts||0)>600000)return;if(e.t==='task'){const E0=S.ents[e.i];if(!E0||E0.st!=='on')return;const a={paid:false,bag:{},wantFull:0};let T;try{T=agentTasks(a,[e.i]).find(x=>!x.sit&&x.w===e.w)}catch(er){}if(!T)return;try{T.f()}catch(er){}
+ r.on('child_added',d=>{const e=d.val();d.ref.remove().catch(()=>{});if(!e||Date.now()-(e.ts||0)>600000)return;if(e.t==='task'){const E0=S.ents[e.i];if(!E0||E0.st!=='on')return;const a={paid:true,bag:{},wantFull:0},m0=S.money,inv0=S.inv,log0=S.log;S.money=1e9;S.inv={};S.log=[];let T;try{T=agentTasks(a,[e.i]).find(x=>!x.sit&&x.w===e.w);if(T)T.f()}catch(er){}finally{S.money=m0;S.inv=inv0;S.log=log0}if(!T)return;
    if(a.bag&&load(a.bag)>0){if(S.gud)dumpBag(a);else moveGoods(a.bag,E0.store,load(a.bag))}refreshEnt(e.i);save();lastChips=null;toast('🤝 '+e.n+' tolong: '+e.w);return}
   const E=S.ents[e.i];if(!E||!E.beds)return;const b=E.beds[e.k];if(!b||b.st!=='tanam')return;
   if(e.t==='siram')b.w=true;else if(e.t==='pest'){b.pest=0;b.pd=0}else if(e.t==='tuai'&&ripeB(b)){const gr=b.miss?'B':'A';put(S.gstore,'hasil_'+b.c+'_'+gr,yk(b.c,gr));gudFill();Object.assign(b,{st:'bersih',c:null,g:0,w:false,miss:0,dry:0,rip:0})}
@@ -1900,7 +1901,7 @@ function giftStart(){if(!fbU||giftUnsub||!window.firebase||!firebase.database)re
  r.on('child_added',d=>{const g=d.val();d.ref.remove().catch(()=>{});if(!g||!(g.amt>0))return;SFX.level();
   if(VISIT){const pd=pend();pd.m=(pd.m||0)+g.amt;localStorage.setItem('rf_pend',JSON.stringify(pd));modal('<h2>🎁 Hadiah dari '+(g.from||'GM')+'!</h2><p style="font-size:20px;text-align:center"><b class="price">'+rm(g.amt)+'</b></p><p>Hadiah akan masuk ke akaun anda bila anda <b>balik ke ladang sendiri</b>.</p>')}
   else{pay(g.amt,'Hadiah dari '+(g.from||'GM'));save();pushCloud(true);modal('<h2>🎁 Hadiah dari '+(g.from||'GM')+'!</h2><p style="font-size:20px;text-align:center"><b class="price">+'+rm(g.amt)+'</b></p><p>'+(g.msg?'💬 <i>'+String(g.msg).replace(/</g,'&lt;')+'</i><br>':'')+'Terima kasih kerana bermain RealFarm! 🌾</p>')}});giftUnsub=()=>r.off()}catch(e){}}
-function applyPend(){if(VISIT)return;const pd=pend();if(pd.h&&pd.h.length){S.helpPaid=[...new Set([...(S.helpPaid||[]),...pd.h])].filter(x=>x.endsWith('@'+hpDay()))}if(!pd.m&&!pd.x){if(pd.h){localStorage.removeItem('rf_pend');save()}return}localStorage.removeItem('rf_pend');if(pd.m)pay(pd.m,'Upah & hadiah lawatan');if(pd.x)gainXP(pd.x);save();setTimeout(()=>toast('🤝 Upah lawatan diterima: +'+rm(pd.m||0)),1500)}
+function applyPend(){if(VISIT)return;const pd=pend();if(pd.h&&pd.h.length){S.helpPaid=[...new Set([...(S.helpPaid||[]),...pd.h])].filter(x=>x.endsWith('@'+hpDay()))}if(!pd.m&&!pd.x){if(pd.h){localStorage.removeItem('rf_pend');save()}return}localStorage.removeItem('rf_pend');if(pd.m)pay(pd.m,'Upah & hadiah lawatan');if(pd.x)gainXP(pd.x);save();setTimeout(()=>toast((pd.m||0)>=0?'🤝 Upah lawatan diterima: +'+rm(pd.m||0):'💸 Belanja semasa melawat ditolak: '+rm(-(pd.m||0))),1500)}
 A.gmGift=async(uid,amt)=>{if(!isGM)return;try{await firebase.database().ref('gifts/'+uid).push({amt:+amt,from:'GM RealFarm',ts:Date.now()});toast('🎁 Hadiah '+rm(+amt)+' dihantar!')}catch(e){toast('⚠️ Gagal: '+(e.code||e.message))}};
 let gmList=[];
 const gmAmt=()=>Math.max(1,Math.min(1000000,Math.round(+($('#gmAmt')&&$('#gmAmt').value)||0)));
@@ -2121,7 +2122,7 @@ function placeWhy(x,z){if(setup&&TYPES[setup.t]&&TYPES[setup.t].big){const mv0=s
  if(S.decor.some(d=>{if(!d)return false;const[w2,d2]=fp(d.t,d.r);return Math.abs(x-d.x)<hw+w2-.25&&Math.abs(z-d.z)<hd+d2-.25}))return'Ada hiasan di situ';
  return''}
 const canPlace=(x,z)=>!placeWhy(x,z);
-function setupStart(t,first){setup={t,first,x:0,z:0};let best=[8,12],bd=1e9;const px=player.position.x,pz=player.position.z;
+function setupStart(t,first){if(VISIT)return;setup={t,first,x:0,z:0};let best=[8,12],bd=1e9;const px=player.position.x,pz=player.position.z;
  if(TYPES[t].big){const fl=LOTS.filter(L=>ownLot(L.id)&&!placeWhy((L.x0+L.x1)/2,(L.z0+L.z1)/2));if(!fl.length){setup=null;say('🏞️ <b>'+TYPES[t].n+'</b> ialah ladang besar yang memenuhi <b>satu lot tanah kosong</b>. '+(S.lots.length?'Semua lot anda sudah ada projek — beli lot baru dahulu.':'Beli lot tanah dahulu (papan "Dijual" di Tanah Timur, Kawasan Sawah atau Seberang Sungai — lihat 🧭).'),10);return}
   fl.sort((a,b)=>Math.hypot((a.x0+a.x1)/2-px,(a.z0+a.z1)/2-pz)-Math.hypot((b.x0+b.x1)/2-px,(b.z0+b.z1)/2-pz));setup.x=(fl[0].x0+fl[0].x1)/2;setup.z=(fl[0].z0+fl[0].z1)/2;ghost.visible=true;zoom=2.2;setupDraw();return}
  const cand=[];for(let x=-60;x<=60;x+=2)for(let z=-22;z<=22;z+=2)cand.push([x,z]);LOTS.forEach(L=>{if(!ownLot(L.id))return;for(let x=L.x0+8;x<=L.x1-8;x+=2)for(let z=L.z0+7;z<=L.z1-8;z+=2)cand.push([x,z])});
