@@ -1784,8 +1784,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=62;
+const GAME_VER=63;
 const NEWS=[
+  [63,'🎁','Hadiah dari GM','GM RealFarm kini boleh menghantar <b>hadiah wang</b> (dengan mesej) kepada pemain. Hadiah masuk bila anda log masuk — tahniah kepada yang bertuah!'],
   [62,'🛻','Butang naik kenderaan lebih mudah','Dekat kenderaan (basikal, motosikal, pickup), butang <b>bulat besar</b> kini terus <b>NAIK</b>. <b>Alih tempat letak</b> dipindah ke butang kecil supaya tak tertekan silap.'],
  [61,'🚚','Pemandu Lori','Upah <b>🚚 Pemandu Lori</b> di Kedai Pertanian (perlu Stor Rumah). Setiap pagi dia datang dengan <b>lori sendiri</b> (Pickup anda tak digunakan), berulang-alik memuat hasil sayur, ikan, telur & susu dari Stor Rumah, jual di <b>Pasar Borong</b> pada 85% harga dan bawa pulang duitnya — anda bebas meneroka! Dia berulang-alik sehingga stor habis. Gaji RM350 sebulan, tolak minyak lori RM12 setiap perjalanan.'],
  [60,'⏳','Masa berjalan lebih perlahan','Satu hari dalam game kini kira-kira <b>8 minit</b> (dahulu 5 minit) — lebih masa untuk bekerja, memandu dan menjual sebelum kedai tutup.'],
@@ -1887,9 +1888,24 @@ function evStart(){if(!fbU||VISIT||evUnsub||!window.firebase||!firebase.database
 function giftStart(){if(!fbU||giftUnsub||!window.firebase||!firebase.database)return;try{const r=firebase.database().ref('gifts/'+fbU.uid);
  r.on('child_added',d=>{const g=d.val();d.ref.remove().catch(()=>{});if(!g||!(g.amt>0))return;SFX.level();
   if(VISIT){const pd=pend();pd.m=(pd.m||0)+g.amt;localStorage.setItem('rf_pend',JSON.stringify(pd));modal('<h2>🎁 Hadiah dari '+(g.from||'GM')+'!</h2><p style="font-size:20px;text-align:center"><b class="price">'+rm(g.amt)+'</b></p><p>Hadiah akan masuk ke akaun anda bila anda <b>balik ke ladang sendiri</b>.</p>')}
-  else{pay(g.amt,'Hadiah dari '+(g.from||'GM'));save();pushCloud(true);modal('<h2>🎁 Hadiah dari '+(g.from||'GM')+'!</h2><p style="font-size:20px;text-align:center"><b class="price">+'+rm(g.amt)+'</b></p><p>Terima kasih kerana bermain RealFarm! 🌾</p>')}});giftUnsub=()=>r.off()}catch(e){}}
+  else{pay(g.amt,'Hadiah dari '+(g.from||'GM'));save();pushCloud(true);modal('<h2>🎁 Hadiah dari '+(g.from||'GM')+'!</h2><p style="font-size:20px;text-align:center"><b class="price">+'+rm(g.amt)+'</b></p><p>'+(g.msg?'💬 <i>'+String(g.msg).replace(/</g,'&lt;')+'</i><br>':'')+'Terima kasih kerana bermain RealFarm! 🌾</p>')}});giftUnsub=()=>r.off()}catch(e){}}
 function applyPend(){if(VISIT)return;const pd=pend();if(pd.h&&pd.h.length){S.helpPaid=[...new Set([...(S.helpPaid||[]),...pd.h])].filter(x=>x.endsWith('@'+hpDay()))}if(!pd.m&&!pd.x){if(pd.h){localStorage.removeItem('rf_pend');save()}return}localStorage.removeItem('rf_pend');if(pd.m)pay(pd.m,'Upah & hadiah lawatan');if(pd.x)gainXP(pd.x);save();setTimeout(()=>toast('🤝 Upah lawatan diterima: +'+rm(pd.m||0)),1500)}
 A.gmGift=async(uid,amt)=>{if(!isGM)return;try{await firebase.database().ref('gifts/'+uid).push({amt:+amt,from:'GM RealFarm',ts:Date.now()});toast('🎁 Hadiah '+rm(+amt)+' dihantar!')}catch(e){toast('⚠️ Gagal: '+(e.code||e.message))}};
+let gmList=[];
+const gmAmt=()=>Math.max(1,Math.min(1000000,Math.round(+($('#gmAmt')&&$('#gmAmt').value)||0)));
+const gmMsg=()=>(($('#gmMsg')&&$('#gmMsg').value)||'').trim().slice(0,60);
+A.gmPlayers=async()=>{if(!isGM||!fbDb)return;modal('<h2>🎁 Hadiah pemain</h2><p>⏳ Memuat senarai pemain…</p>');
+ try{const q=await fbDb.collection('farms').orderBy('score','desc').limit(100).get();gmList=q.docs.filter(d=>d.id!==fbU.uid&&!d.data().gm&&d.data().score>=0).map(d=>({id:d.id,n:d.data().name||'Petani',l:d.data().lvl,c:d.data().code}));
+  const rows=gmList.map((p,i)=>'<div class="row"><span><b>'+p.n.replace(/</g,'&lt;')+'</b><br><small>⭐ Tahap '+p.l+' · '+(p.c||'')+'</small></span><button class="pri" data-a="gmSend:'+i+'">🎁 Beri</button></div>').join('');
+  modal('<h2>🎁 Hadiah pemain</h2><p style="display:flex;gap:6px;align-items:center">RM <input id="gmAmt" type="number" inputmode="numeric" value="1000" min="1" max="1000000" style="flex:1;padding:10px;border-radius:10px;border:0"></p><p><input id="gmMsg" maxlength="60" placeholder="Mesej (pilihan), cth: Selamat Hari Raya!" style="width:100%;padding:10px;border-radius:10px;border:0;box-sizing:border-box"></p><p><button data-a="gmSendAll" style="width:100%">🎁 Beri kepada SEMUA ('+gmList.length+' pemain)</button></p><h3>Pilih pemain</h3>'+(rows||'<p>Belum ada pemain lain.</p>')+'<p><button data-a="gmPanel">← Panel GM</button></p>')}
+ catch(e){modal('<h2>🎁 Hadiah pemain</h2><p>⚠️ Tidak dapat memuat ('+(e.code||'ralat')+').</p><p><button data-a="gmPanel">← Panel GM</button></p>')}};
+A.gmPanel=()=>gmPanel();
+const gmPush=(uid,amt,msg)=>firebase.database().ref('gifts/'+uid).push({amt,from:'GM RealFarm',msg:msg||null,ts:Date.now()});
+A.gmSend=async i=>{if(!isGM)return;const p=gmList[+i],amt=gmAmt(),msg=gmMsg();if(!p)return;if(!(amt>0)){toast('Masukkan jumlah');return}
+ if(!confirm('Beri RM'+amt.toLocaleString()+' kepada '+p.n+'?'))return;try{await gmPush(p.id,amt,msg);toast('🎁 RM'+amt.toLocaleString()+' dihantar kepada '+p.n+'!')}catch(e){toast('⚠️ Gagal: '+(e.code||e.message))}};
+A.gmSendAll=async()=>{if(!isGM||!gmList.length)return;const amt=gmAmt(),msg=gmMsg();
+ if(!confirm('Beri RM'+amt.toLocaleString()+' kepada SEMUA '+gmList.length+' pemain? (jumlah RM'+(amt*gmList.length).toLocaleString()+')'))return;let ok=0;
+ for(const p of gmList){try{await gmPush(p.id,amt,msg);ok++}catch(e){}}toast('🎁 Dihantar kepada '+ok+'/'+gmList.length+' pemain')};
 function gmVisitors(){const L=Object.entries(PRES).filter(([id,a])=>Date.now()-a.last<20000);if(!L.length)return'<p><small>Tiada pelawat di ladang anda sekarang.</small></p>';
  return L.map(([id,a])=>'<div class="row"><span>👤 <b>'+a.name+'</b></span><span style="display:flex;gap:4px">'+[100,500,1000].map(v=>'<button data-a="gmGift:'+id+':'+v+'">RM'+v+'</button>').join('')+'</span></div>').join('')}
 A.reset=()=>{noSave=true;try{localStorage.removeItem(SAVE)}catch(e){}location.reload()};
@@ -1941,7 +1957,7 @@ A.gmLvl=()=>{gainXP(S.lvl*50-S.xp);closeModal()};
 A.gmDay=()=>{closeModal();newDay('🛠️ GM: lompat ke hari esok')};
 A.gmGrow=()=>{S.ents.forEach((E,i)=>{(E.beds||[]).forEach(b=>{if(b.st==='tanam'){b.g=CROPS[b.c].d;b.w=true}});if(E.batch)E.batch.age=SPECIES[E.batch.sp].d;refreshEnt(i)});save();toast('🌱 Semua tanaman & sangkar sedia dituai');closeModal()};
 A.gmNormal=()=>{S.money=500;save();pushCloud(true);toast('Duit kembali RM500');closeModal()};
-function gmPanel(){modal('<h2>🛠️ Panel GM</h2><p>Akaun: <b>'+(fbU&&fbU.email)+'</b><br><small>Hanya untuk ujian. Pemain biasa tidak nampak butang ini.</small></p><p style="display:flex;flex-direction:column;gap:8px"><button class="pri" data-a="gmMoney">💰 Set duit RM1,000,000</button><button data-a="gm100k">💵 Set duit RM100,000</button><button data-a="gmLvl">⭐ Naik 1 tahap (sekarang '+S.lvl+')</button><button data-a="gmGrow">🌱 Masakkan semua tanaman / sangkar</button><button data-a="gmDay">🌅 Lompat ke hari esok</button><button data-a="gmNormal">↩ Set semula duit ke RM500</button></p><h3>🎁 Beri hadiah kepada pelawat</h3>'+gmVisitors())}
+function gmPanel(){modal('<h2>🛠️ Panel GM</h2><p>Akaun: <b>'+(fbU&&fbU.email)+'</b><br><small>Hanya untuk ujian. Pemain biasa tidak nampak butang ini.</small></p><p style="display:flex;flex-direction:column;gap:8px"><button class="pri" data-a="gmMoney">💰 Set duit RM1,000,000</button><button data-a="gm100k">💵 Set duit RM100,000</button><button data-a="gmLvl">⭐ Naik 1 tahap (sekarang '+S.lvl+')</button><button data-a="gmGrow">🌱 Masakkan semua tanaman / sangkar</button><button data-a="gmDay">🌅 Lompat ke hari esok</button><button data-a="gmNormal">↩ Set semula duit ke RM500</button></p><h3>🎁 Hadiah pemain</h3><p><button class="pri" data-a="gmPlayers" style="width:100%">🎁 Beri hadiah kepada pemain</button></p><h3>👥 Pelawat sekarang</h3>'+gmVisitors())}
 let gateOpen=false,gateAfter=null;
 function runGate(){const f=gateAfter;gateAfter=null;if(f)setTimeout(f,250)}
 function cloudBtn(){const b=document.getElementById('bCloud');if(b)b.classList.toggle('ok',!!fbU)}
