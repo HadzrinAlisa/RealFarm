@@ -1784,8 +1784,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=71;
+const GAME_VER=72;
 const NEWS=[
+  [72,'🛻','Angkut hasil untuk tuan ladang','Semasa melawat, naik kenderaan tuan ladang dan <b>muat hasil</b> dari projek atau Stor Rumahnya, kemudian <b>jual di Pasar Borong</b>. Hasil dan duit jualan masuk ke <b>tuan ladang</b>, jadi anda boleh membantu dengan lebih mudah.'],
   [71,'🛒','Kedai semasa melawat','Semasa melawat ladang kawan, anda masih boleh <b>beli benih</b> dan <b>jual hasil</b> di Gerai Mak Cik Siti dan Kedai Runcit. Duit & barang yang dibeli atau dijual adalah milik anda sendiri, dan dikemas kini bila anda balik ke ladang sendiri.'],
   [70,'🛡️','Lawatan lebih adil','Pelawat <b>tak boleh bina</b> atau ubah ladang orang. Pelawat hanya boleh naik kenderaan dan tolong urus ladang & ternakan. Kalau ada belanja (benih, makanan, racun), ia ditolak dari <b>duit pelawat sendiri</b>, bukan duit tuan ladang.'],
   [69,'🚪','Tendang pelawat','Tuan ladang kini boleh <b>mengeluarkan pelawat</b> yang mengganggu: buka 🧑‍🤝‍🧑 Kawan, cari <b>Pelawat di ladang anda</b> dan tekan <b>🚪 Tendang</b>. Dia tak boleh masuk semula selama 10 minit.'],
@@ -1901,7 +1902,12 @@ function helpTask(T,i){work('🤝','Menolong: '+T.w,Math.min(2.5,Math.max(.7,(T.
   vnT=0;helpPayOnce()},{x:T.x,z:T.z})}
 let evUnsub=null,giftUnsub=null;
 function evStart(){if(!fbU||VISIT||evUnsub||!window.firebase||!firebase.database)return;try{const r=firebase.database().ref('evs/'+fbU.uid);
- r.on('child_added',d=>{const e=d.val();d.ref.remove().catch(()=>{});if(!e||Date.now()-(e.ts||0)>600000)return;if(e.t==='task'){const E0=S.ents[e.i];if(!E0||E0.st!=='on')return;const a={paid:true,bag:{},wantFull:0},m0=S.money,inv0=S.inv,log0=S.log;S.money=1e9;S.inv={};S.log=[];let T;try{T=agentTasks(a,[e.i]).find(x=>!x.sit&&x.w===e.w);if(T)T.f()}catch(er){}finally{S.money=m0;S.inv=inv0;S.log=log0}if(!T)return;
+ r.on('child_added',d=>{const e=d.val();d.ref.remove().catch(()=>{});if(!e||Date.now()-(e.ts||0)>600000)return;if(e.t==='vload'||e.t==='vgud'||e.t==='vsell'){const v=VEH.find(x=>x.id===e.id);if(!v||!S.veh[v.id].own||S.veh[v.id].stolen)return;const C=vcargo(v);
+   if(e.t==='vgud'){const m=moveGoods(S.gstore,C,vcap(v));save();toast('🤝 '+e.n+' muat '+(m.length?m.join(', '):'barang')+' dari Stor Rumah ke '+v.name);return}
+   if(e.t==='vload'){const E1=S.ents[e.i];if(!E1||!E1.store)return;const got=[];for(const k of Object.keys(E1.store)){const g=fit(C,vcap(v),k,E1.store[k]);if(g>0){got.push(g+' '+nameOf(k));put(E1.store,k,-g)}}refreshEnt(e.i);save();toast('🤝 '+e.n+' muat '+(got.length?got.join(', '):'barang')+' ke '+v.name);return}
+   const M=MKTI[e.m];if(!M||!openHrs(6,15))return;let t=0;const rt=RATE.borong*(1+lvBonus());for(const k of Object.keys(C)){if(priceOf(k)>0&&M.f(k)){t+=priceOf(k)*rt*C[k];delete C[k]}}t=Math.round(t*10)/10;
+   if(t>0){st('sold',t);pay(t,'Jualan oleh '+e.n+' di '+M.n);save();toast('💰 '+e.n+' jual hasil di '+M.n+': +'+rm(t))}return}
+  if(e.t==='task'){const E0=S.ents[e.i];if(!E0||E0.st!=='on')return;const a={paid:true,bag:{},wantFull:0},m0=S.money,inv0=S.inv,log0=S.log;S.money=1e9;S.inv={};S.log=[];let T;try{T=agentTasks(a,[e.i]).find(x=>!x.sit&&x.w===e.w);if(T)T.f()}catch(er){}finally{S.money=m0;S.inv=inv0;S.log=log0}if(!T)return;
    if(a.bag&&load(a.bag)>0){if(S.gud)dumpBag(a);else moveGoods(a.bag,E0.store,load(a.bag))}refreshEnt(e.i);save();lastChips=null;toast('🤝 '+e.n+' tolong: '+e.w);return}
   const E=S.ents[e.i];if(!E||!E.beds)return;const b=E.beds[e.k];if(!b||b.st!=='tanam')return;
   if(e.t==='siram')b.w=true;else if(e.t==='pest'){b.pest=0;b.pd=0}else if(e.t==='tuai'&&ripeB(b)){const gr=b.miss?'B':'A';put(S.gstore,'hasil_'+b.c+'_'+gr,yk(b.c,gr));gudFill();Object.assign(b,{st:'bersih',c:null,g:0,w:false,miss:0,dry:0,rip:0})}
@@ -2260,13 +2266,20 @@ function goTo(x,z,p){if(z>30.8&&z<37.4&&!(Math.abs(x-BRX)<2)&&!(Math.abs(x-JTX)<
  else if(!inVeh&&blocked(x,z,.35)===false&&losFree(P.x,P.z,x,z,.33))path=[{x,z}];else if(!inVeh)path=findPath(P.x,P.z,x,z);
  if(path&&path.length){route=path.slice();const L=route[route.length-1];x=L.x;z=L.z}else route=[{x,z}];
  target=route.shift();pending=p||null;marker.position.set(x,.08,z);marker.visible=true}
-function nearest(){if(setup||build)return null;if(VISIT)return visitNearest();let best=null,bd=1e9;
- if(inVeh){const g=inVeh.g.position,pk=PARK[inVeh.id];if(pk&&Math.hypot(g.x-pk[0],g.z-pk[1])<4.5)return PARKO;for(const o of I){if(!o.main&&!o.borong&&!o.gud&&!o.station&&!o.agro)continue;const cx=o.main?o.cx:o.x,cz=o.main?o.cz:o.z,r=o.main?11:o.gud||o.station||o.agro?8:6;const d=(g.x-cx)**2+(g.z-cz)**2;if(d<r*r&&d<bd){bd=d;best=o}}return best}
+function nearest(){if(setup||build)return null;if(VISIT&&!inVeh)return visitNearest();let best=null,bd=1e9;
+ if(inVeh){const g=inVeh.g.position,pk=PARK[inVeh.id];if(!VISIT&&pk&&Math.hypot(g.x-pk[0],g.z-pk[1])<4.5)return PARKO;for(const o of I){if(!o.main&&!o.borong&&!o.gud&&(VISIT||(!o.station&&!o.agro)))continue;const cx=o.main?o.cx:o.x,cz=o.main?o.cz:o.z,r=o.main?11:o.gud||o.station||o.agro?8:6;const d=(g.x-cx)**2+(g.z-cz)**2;if(d<r*r&&d<bd){bd=d;best=o}}return best}
  for(const o of I){if(o.dead||(o.gud&&!S.gud))continue;if(o.site&&S.ents.some(e=>e.t===o.site))continue;if(o.tree!==undefined&&TREES[o.tree].cut)continue;if(o.bush!==undefined&&!BUSH[o.bush].visible)continue;if(o.bed!==undefined&&(o.bed>=cap(S.ents[o.ent])||S.ents[o.ent].st!=='on'))continue;const d=dist2(o.x,o.z);if(d<o.r*o.r&&d<bd){bd=d;best=o}}return best}
 const ownedVeh=()=>VEH.filter(v=>S.veh[v.id].own&&!S.veh[v.id].stolen);
 function vehBusy(id){const now=Date.now();for(const k in PRES){const a=PRES[k];if(a&&a.v===id&&now-a.last<(RT?60000:20000))return true}return false}
 const nearVeh=()=>ownedVeh().find(v=>!vehBusy(v.id)&&dist2(v.g.position.x,v.g.position.z)<(v.r+2)**2);
-function vehUse(o){if(o.park){parkNow();return}if(o.station){stnService(inVeh,'all');return}if(o.agro){o.agro();return}
+const visEv=o=>{try{firebase.database().ref('evs/'+presHost).push(Object.assign({by:fbU.uid,n:(fbU.displayName||'Kawan').split(' ')[0],ts:Date.now()},o))}catch(e){}};
+function visVehUse(o){const v=inVeh,C=vcargo(v);
+ if(o.gud){const m=moveGoods(S.gstore,C,vcap(v));visEv({t:'vgud',id:v.id});say(m.length?VSHOP[v.id].ic+' Dimuat dari Stor Rumah tuan ladang: <b>'+m.join(', ')+'</b> ('+load(C)+'/'+vcap(v)+'). Pandu ke <b>Pasar Borong</b> — duit jualan masuk ke tuan ladang.':load(C)>=vcap(v)?'Kenderaan sudah penuh.':'📦 Stor Rumah kosong.',8);return}
+ if(o.borong){if(!openHrs(6,15)){say('🔒 Pasar Borong buka 6 pagi – 3 petang.');return}const M=MKTI[o.borong];let t=0;const ks=[];for(const k of Object.keys(C)){if(priceOf(k)>0&&M.f(k)){t+=priceOf(k)*RATE.borong*C[k];ks.push(k)}}t=Math.round(t*10)/10;
+  if(!t){say('🧺 Tiada hasil yang sesuai untuk '+M.n+' dalam kenderaan.');return}ks.forEach(k=>delete C[k]);visEv({t:'vsell',id:v.id,m:o.borong});SFX.coin();say('💰 Hasil dijual di <b>'+M.n+'</b> ≈ <b>'+rm(t)+'</b>. <b>Duit masuk ke tuan ladang</b>, bukan akaun anda.',8);return}
+ const E=S.ents[o.ent];if(!E||!E.store)return;const got=[];for(const k of Object.keys(E.store)){const g=fit(C,vcap(v),k,E.store[k]);if(g>0){got.push(g+' '+nameOf(k));put(E.store,k,-g)}}
+ visEv({t:'vload',id:v.id,i:o.ent});refreshEnt(o.ent);say('📋 <b>'+TYPES[E.t].n+'</b>: '+(got.length?'dimuat ke kenderaan tuan ladang: <b>'+got.join(', ')+'</b>':'tiada hasil untuk dimuat')+(Object.keys(E.store).length?' · kenderaan penuh!':''),6)}
+function vehUse(o){if(VISIT){visVehUse(o);return}if(o.park){parkNow();return}if(o.station){stnService(inVeh,'all');return}if(o.agro){o.agro();return}
  if(o.gud){const C=vcargo(inVeh),m=moveGoods(S.gstore,C,vcap(inVeh));save();
   say(m.length?VSHOP[inVeh.id].ic+' Dimuat dari Stor Rumah: <b>'+m.join(', ')+'</b> ('+load(C)+'/'+vcap(inVeh)+'). Pandu terus ke <b>Pasar Borong</b>!':load(C)>=vcap(inVeh)?'Kenderaan sudah penuh.':'📦 Stor Rumah kosong.',8);return}
  if(o.borong){if(!openHrs(6,15)){say('🔒 Pasar Borong buka 6 pagi – 3 petang.');return}const M=MKTI[o.borong];sellNow(RATE.borong,M.n,'Peraih di '+M.n,M.f,'borong');if(o.borong==='kering'&&S.kayu>0)toast('🪵 Turun dari kenderaan untuk jual kayu');return}
