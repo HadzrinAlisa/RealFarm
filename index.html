@@ -1786,7 +1786,7 @@ A.visitEnd=async()=>{try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
 const GAME_VER=67;
 const NEWS=[
-  [67,'👀','Lawatan lebih nyata','Bila melawat ladang kawan, <b>masa & hari ikut tuan ladang</b> — bila dia tidur, anda pun tidur dan bangun bersama. Kenderaan ialah milik tuan ladang — <b>tumpang</b> bila dia memandu. Panel lawatan kini kecil supaya skrin penuh untuk anda bermain.'],
+  [67,'👀','Lawatan lebih nyata','Bila melawat ladang kawan, <b>masa, hari & cuaca ikut tuan ladang</b>, jadi permainan anda berdua sama. Kenderaan ialah milik tuan ladang — <b>tumpang</b> bila dia memandu. Panel lawatan kini kecil supaya skrin penuh untuk anda bermain.'],
   [65,'🟢','Siapa online?','Lihat <b>pemain yang sedang online</b> di bar atas (🟢) dan dalam menu 🧑‍🤝‍🧑 Kawan. Ketuk <b>👀 Lawat</b> untuk melawat ladang mereka dan bermain bersama. Tak mahu dipaparkan? Tekan <b>🙈 Sembunyikan saya</b>.'],
   [62,'🛻','Butang naik kenderaan lebih mudah','Dekat kenderaan (basikal, motosikal, pickup), butang <b>bulat besar</b> kini terus <b>NAIK</b>. <b>Alih tempat letak</b> dipindah ke butang kecil supaya tak tertekan silap.'],
  [61,'🚚','Pemandu Lori','Upah <b>🚚 Pemandu Lori</b> di Kedai Pertanian (perlu Stor Rumah). Setiap pagi dia datang dengan <b>lori sendiri</b> (Pickup anda tak digunakan), berulang-alik memuat hasil sayur, ikan, telur & susu dari Stor Rumah, jual di <b>Pasar Borong</b> pada 85% harga dan bawa pulang duitnya — anda bebas meneroka! Dia berulang-alik sehingga stor habis. Gaji RM350 sebulan, tolak minyak lori RM12 setiap perjalanan.'],
@@ -1822,16 +1822,12 @@ function newsCheck(){const seen=S.seenVer||34;if(!hadSave||VISIT){S.seenVer=GAME
 
 /* ================= KEHADIRAN MASA NYATA — lancar (Realtime Database, 10x sesaat + interpolasi) ================= */
 const PRES={};let rtFail=false,presUnsub=null,presT=0,presHost=null,presSeen=new Set(),RT=null,meRef=null,roomRef=null,lastSent=null,lastSentT=0;
-let SLEPT=0,visSl=null;const INTERP=200;let SVOFF=0; // ms di belakang masa nyata; masa pengirim (server) dipakai supaya jitter rangkaian tidak menyebabkan tersentak
+const INTERP=200;let SVOFF=0; // ms di belakang masa nyata; masa pengirim (server) dipakai supaya jitter rangkaian tidak menyebabkan tersentak
 function presAvatar(id,o){let a=PRES[id];if(!a){const g=person(o.x,o.z,0x2f8f5b,null);const hg=new THREE.Group(),ag=new THREE.Group();g.add(hg,ag);
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex(o.n||o.name||'Pemain'),depthTest:false}));tag.scale.set(2.6,.65,1);tag.position.y=2.6;g.add(tag);
   a=PRES[id]={g,hg,ag,w:'',buf:[],last:0}}
  const wear=o.w||o.wear,wk=JSON.stringify(wear||{});if(a.w!==wk){a.w=wk;dressOn(wear,a.g.userData.body,a.g.userData.legs,a.hg,a.ag)}
- const nowT=Date.now(),T=(typeof o.t==='number'&&RT)?o.t-SVOFF:nowT,L=a.buf[a.buf.length-1];if(L&&T<=L.t){if(T===L.t){a.last=nowT;return a}}else{a.buf.push({t:T>nowT+500?nowT:T,x:o.x,z:o.z,r:o.r??o.ry??0,m:o.m})}if(VISIT&&id===presHost&&typeof o.m==='number'){S.min=o.m;if(o.d>0)S.day=o.d;if(o.sl){if(visSl===null)visSl=o.sl;else if(o.sl!==visSl){visSl=o.sl;visitSleep(o.n||o.name||'Tuan ladang')}}}a.v=o.v||0;a.rd=o.rd||0;a.name=o.n||o.name||'Pemain';if(a.buf.length>40)a.buf.shift();a.last=nowT;a.g.visible=true;return a}
-function visitSleep(name){if(document.getElementById('zzz'))return;const d=document.createElement('div');d.id='zzz';
- d.style.cssText='position:fixed;inset:0;z-index:90;background:#000;opacity:0;transition:opacity .8s;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffd23f;font:700 24px sans-serif;text-align:center;padding:20px;line-height:1.5';
- d.innerHTML='😴<br>'+String(name).replace(/</g,'&lt;')+' tidur…<br><small style="color:#fff;font-weight:400;font-size:15px">Anda pun tidur di rumahnya</small>';document.body.appendChild(d);
- requestAnimationFrame(()=>{d.style.opacity='1'});setTimeout(goHome,900);setTimeout(()=>{d.style.opacity='0';toast('☀️ Hari '+S.day+' bermula')},2800);setTimeout(()=>d.remove(),3700)}
+ const nowT=Date.now(),T=(typeof o.t==='number'&&RT)?o.t-SVOFF:nowT,L=a.buf[a.buf.length-1];if(L&&T<=L.t){if(T===L.t){a.last=nowT;return a}}else{a.buf.push({t:T>nowT+500?nowT:T,x:o.x,z:o.z,r:o.r??o.ry??0,m:o.m})}if(VISIT&&id===presHost&&typeof o.m==='number'){S.min=o.m;if(o.d>0)S.day=o.d;if(typeof o.wx==='number'&&o.wx>=0&&o.wx<=2)S.weather=o.wx}a.v=o.v||0;a.rd=o.rd||0;a.name=o.n||o.name||'Pemain';if(a.buf.length>40)a.buf.shift();a.last=nowT;a.g.visible=true;return a}
 function presGone(id){const a=PRES[id];if(!a)return;scene.remove(a.g);if(a.g.parent)a.g.parent.remove(a.g);delete PRES[id];presSeen.delete(id)}
 function nameTex(t){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(20,40,25,.8)';g.beginPath();g.roundRect?g.roundRect(4,8,248,48,20):g.rect(4,8,248,48);g.fill();g.fillStyle='#ffd23f';g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(t).slice(0,14),128,33);return new THREE.CanvasTexture(c)}
 function hello(id,o){if(presSeen.has(id))return;presSeen.add(id);const nm=o.n||o.name||'Pemain';toast(VISIT?(id===presHost?'👋 '+nm+' (tuan ladang) ada di sini!':'👋 '+nm+' turut melawat'):'👋 '+nm+' sedang melawat ladang anda!');SFX.pop()}
@@ -1854,9 +1850,9 @@ function presTick(dt){const now=Date.now(),pn=performance.now();
  const P=inVeh?inVeh.g.position:player.position,cur={x:Math.round(P.x*100)/100,z:Math.round(P.z*100)/100,r:Math.round((inVeh?inVeh.h:player.rotation.y)*100)/100};
  if(RT&&meRef){const wk=JSON.stringify(S.wear||{}),vv=inVeh?inVeh.id:0,moved=!lastSent||lastSent.v!==vv||lastSent.rd!==(RIDE?1:0)||Math.abs(cur.x-lastSent.x)+Math.abs(cur.z-lastSent.z)>.02||Math.abs(cur.r-lastSent.r)>.03;
   if((moved&&pn-lastSentT>80)||pn-lastSentT>3000){lastSentT=pn;const full=!lastSent||lastSent.wk!==wk;lastSent=Object.assign(cur,{v:vv,rd:RIDE?1:0,wk});
-   const pl={x:cur.x,z:cur.z,r:cur.r,v:vv,rd:RIDE?RIDE.host:0,t:firebase.database.ServerValue.TIMESTAMP};if(!VISIT){pl.m=Math.round(S.min);pl.d=S.day;if(SLEPT)pl.sl=SLEPT}
+   const pl={x:cur.x,z:cur.z,r:cur.r,v:vv,rd:RIDE?RIDE.host:0,t:firebase.database.ServerValue.TIMESTAMP};if(!VISIT){pl.m=Math.round(S.min);pl.d=S.day;pl.wx=S.weather}
    if(full){pl.n=(fbU.displayName||'Petani').split(' ')[0];pl.w=S.wear;meRef.set(pl).catch(()=>{})}else meRef.update(pl).catch(()=>{})}return}
- presT-=dt;if(presT>0||!fbDb)return;presT=1.6;fbDb.collection('visits').doc(presHost).collection('v').doc(fbU.uid).set({name:(fbU.displayName||'Petani').split(' ')[0],wear:S.wear,x:cur.x,z:cur.z,ry:cur.r,ts:Date.now(),m:VISIT?null:Math.round(S.min),d:VISIT?null:S.day,sl:VISIT?null:(SLEPT||null)}).catch(()=>{})}
+ presT-=dt;if(presT>0||!fbDb)return;presT=1.6;fbDb.collection('visits').doc(presHost).collection('v').doc(fbU.uid).set({name:(fbU.displayName||'Petani').split(' ')[0],wear:S.wear,x:cur.x,z:cur.z,ry:cur.r,ts:Date.now(),m:VISIT?null:Math.round(S.min),d:VISIT?null:S.day,wx:VISIT?null:S.weather}).catch(()=>{})}
 addEventListener('pagehide',()=>{try{if(meRef)meRef.remove();else if(fbU&&presHost)fbDb.collection('visits').doc(presHost).collection('v').doc(fbU.uid).delete()}catch(e){}});
 
 /* ---- Kenderaan pemain lain, tumpang, tolong di ladang, hadiah GM ---- */
@@ -2169,7 +2165,7 @@ A.first=()=>{closeModal();S.tut=0;tutShow()};
 
 /* ================= HARI BARU ================= */
 function goHome(){if(inVeh)exitVeh(true);busy=null;player.position.set(HOME.x,0,HOME.z);player.rotation.y=0;target=null;pending=null;marker.visible=false;yaw=Math.PI*.15}
-function newDay(msg){if(!VISIT){SLEPT=Date.now();lastSent=null}const rode=inVeh;workersFinishDay();driverReset();CH.ulatMati=0;CH.sakit=0;if(S.saman>0){const f=S.saman;pay(-Math.min(f,Math.max(0,S.money)),'Saman tertunggak');S.saman=0;setTimeout(()=>toast('📮 Saman tertunggak '+rm(f)+' dipotong'),2500)}S.day++;S.min=6*60;goHome();Object.keys(LOSS).forEach(k=>LOSS[k]=0);S.ents.forEach(dayEnt);
+function newDay(msg){const rode=inVeh;workersFinishDay();driverReset();CH.ulatMati=0;CH.sakit=0;if(S.saman>0){const f=S.saman;pay(-Math.min(f,Math.max(0,S.money)),'Saman tertunggak');S.saman=0;setTimeout(()=>toast('📮 Saman tertunggak '+rm(f)+' dipotong'),2500)}S.day++;S.min=6*60;goHome();Object.keys(LOSS).forEach(k=>LOSS[k]=0);S.ents.forEach(dayEnt);
  S.decor.forEach(d=>{const F=d&&FRUIT[d.t];if(F){d.a=(d.a||0)+1;if(d.a%F.every===0)d.f=Math.min(F.max,(d.f||0)+F.n)}});
  const r=Math.random();S.weather=r<.55?0:r<.78?1:2;
  if(S.weather===2)S.ents.forEach(E=>{if(E.beds)E.beds.forEach(b=>{if(b.st==='tanam')b.w=true})});
