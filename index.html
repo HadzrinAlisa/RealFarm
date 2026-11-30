@@ -154,7 +154,7 @@ body.bnr #task,body.bnr #navB,body.pnl #task{display:none}
  <button id="bBag" aria-label="Beg">🎒</button>
  <button id="bNav" aria-label="Navigasi">🧭</button>
  <button id="bBuild" aria-label="Mod bina">🔨</button>
- <span class="hide"><button id="bHelp">❓</button><button id="bGM" class="hide">🛠️</button><button id="bAch">🏆<i class="dot hide"></i></button><button id="bMis">🎯</button><button id="bFr">🧑‍🤝‍🧑</button><button id="bFarm">📋</button><button id="bRec">📒</button></span>
+ <span class="hide"><button id="bHelp">❓</button><button id="bGM" class="hide">🛠️</button><button id="bAch">🏆<i class="dot hide"></i></button><button id="bMis">🎯</button><button id="bFr">🧑‍🤝‍🧑</button><button id="bFarm">📋</button><button id="bBook">📖</button><button id="bRec">📒</button></span>
 </div>
 <div id="banner" class="panel hide"></div>
 <div id="toast"></div>
@@ -1716,7 +1716,7 @@ const ACH=[
  ['tahap5','⭐ Pengurus Ladang','Capai Tahap 5',()=>S.lvl,5,500],
  ['login7','📅 Setia ke Kampung','Log masuk 7 hari berturut-turut',()=>S.streak||0,7,700]];
 const DAILY=[20,30,40,60,80,100,200];
-function st(k,n=1,sub){if(k==='harvest'&&!sub)try{harvestPop()}catch(e){}S.st=S.st||{};if(sub){S.st[k]=S.st[k]||{};S.st[k][sub]=(S.st[k][sub]||0)+n}else S.st[k]=(S.st[k]||0)+n;achCheck()}
+function st(k,n=1,sub){if(k==='harvest'&&!sub)try{harvestPop()}catch(e){}S.st=S.st||{};if(sub){S.st[k]=S.st[k]||{};S.st[k][sub]=(S.st[k][sub]||0)+n}else S.st[k]=(S.st[k]||0)+n;achCheck();if(k==='crop'&&typeof bookFill==='function')try{bookFill()}catch(e){}}
 function achCheck(){S.ach=S.ach||{};let nw=0;for(const a of ACH){if(S.ach[a[0]])continue;if(a[3](S.st||{})>=a[4]){S.ach[a[0]]='ok';nw++;SFX.level();toast('🏆 Pencapaian: '+a[1]+' — tuntut hadiah di 🏆')}}achDot();return nw}
 function achDot(){const on=Object.values(S.ach||{}).includes('ok');const d=document.querySelector('#bAch .dot');if(d)d.classList.toggle('hide',!on);const m=document.querySelector('#bMore .dot');if(m)m.classList.toggle('hide',!on)}
 function achModal(){S.ach=S.ach||{};const rows=ACH.map(a=>{const v=Math.min(a[4],a[3](S.st||{})),sta=S.ach[a[0]],pc=Math.round(v/a[4]*100);
@@ -1784,8 +1784,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=73;
+const GAME_VER=74;
 const NEWS=[
+  [74,'📖','Buku Kampung','Buka <b>☰ Menu → 📖 Buku Kampung</b>. Kumpul semua sayur, ternakan & ladang, dan ikan sungai — setiap catatan ada <b>ilmu bertani sebenar</b> (masa tuai, jarak tanam, tip). Lengkapkan satu bahagian untuk <b>ganjaran wang</b>!'],
   [73,'⚡','Game lebih ringan','Simpanan, bayang-bayang dan pekerja kini guna kurang kuasa telefon, supaya game kurang tersangkut. 💡 Kalau masih perlahan, pilih <b>☰ Menu → ⚙️ Grafik → Rendah</b>.'],
   [72,'🛻','Angkut hasil untuk tuan ladang','Semasa melawat, naik kenderaan tuan ladang dan <b>muat hasil</b> dari projek atau Stor Rumahnya, kemudian <b>jual di Pasar Borong</b>. Hasil dan duit jualan masuk ke <b>tuan ladang</b>, jadi anda boleh membantu dengan lebih mudah.'],
   [71,'🛒','Kedai semasa melawat','Semasa melawat ladang kawan, anda masih boleh <b>beli benih</b> dan <b>jual hasil</b> di Gerai Mak Cik Siti dan Kedai Runcit. Duit & barang yang dibeli atau dijual adalah milik anda sendiri, dan dikemas kini bila anda balik ke ladang sendiri.'],
@@ -1954,6 +1955,32 @@ A.kick=id=>{if(VISIT)return;const a=PRES[id];if(!a)return;if(!confirm('Keluarkan
 function onlSection(){const L=onlList().sort((a,b)=>(b[1].l||0)-(a[1].l||0));const esc=x=>String(x==null?'':x).replace(/</g,'&lt;');
  return'<h3>🟢 Sedang online ('+L.length+')</h3>'+(L.length?L.map(([id,o])=>'<div class="row"><span>🟢 <b>'+esc(o.n||'Petani')+'</b><br><small>'+(o.l?'⭐ Tahap '+o.l+' · ':'')+(o.at?'👀 melawat ladang '+esc(o.at):'🏡 di ladang sendiri')+'</small></span><button class="pri" data-a="visit:'+id+'">👀 Lawat</button></div>').join(''):'<p><small>Tiada pemain lain online sekarang.</small></p>')+'<p><button data-a="onlToggle">'+(hideOnl()?'🟢 Tunjuk saya online':'🙈 Sembunyikan saya dari senarai online')+'</button></p>'}
 A.onlToggle=()=>{try{localStorage.setItem('rf_hideonl',hideOnl()?'0':'1')}catch(e){}onlT=0;onlinePublish();toast(hideOnl()?'🙈 Anda tidak dipaparkan online':'🟢 Anda dipaparkan online');frModal()};
+/* ================= BUKU KAMPUNG — koleksi + fakta bertani ================= */
+const BOOK_FISH={Puyu:'Ikan kecil yang boleh <b>bernafas udara</b> — hidup di paya & sawah, malah boleh merangkak di tanah basah.',
+ Tilapia:'Ikan bawaan dari Afrika yang <b>tahan lasak & cepat membesar</b> — sebab itu popular untuk ternakan kolam.',
+ Lampam:'Ikan sungai bersisik keperakan yang banyak makan <b>tumbuhan & buah</b> yang jatuh ke air.',
+ Keli:'Ikan <b>bermisai</b> yang boleh bernafas udara, jadi tahan dalam air keruh & berlumpur.',
+ Haruan:'Ikan <b>pemangsa</b> paya. Orang Melayu turun-temurun menggunakan haruan untuk membantu luka cepat sembuh.',
+ Patin:'Ikan keli besar air tawar — terkenal dimasak <b>gulai tempoyak</b> di Pahang.',
+ 'Udang galah':'Udang air tawar terbesar; jantan dewasa ada <b>sepit biru yang panjang</b>. Anak udang perlukan air payau untuk membesar.'};
+const BOOK_SEC=[['c','🥬 Sayur-sayuran',300],['t','🐄 Ternakan & ladang',800],['f','🎣 Ikan sungai',300]];
+const bk=()=>{S.book=S.book||{};const B=S.book;B.c=B.c||{};B.t=B.t||{};B.f=B.f||{};B.r=B.r||{};return B};
+const bookKeys=s=>s==='c'?Object.keys(CROPS):s==='t'?ORDER.filter(t=>t!=='kebun'):Object.keys(RIVER);
+function bookNew(lines){if(!lines.length)return;gainXP(5*lines.length);SFX.pop();say('📖 <b>Baru dalam Buku Kampung!</b><br>'+lines.join('<br>')+'<br><small>Buka ☰ Menu → 📖 Buku Kampung untuk lihat koleksi.</small>',9)}
+function bookFill(quiet){if(VISIT)return;const B=bk(),nw=[];
+ Object.keys(CROPS).forEach(c=>{if(!B.c[c]&&S.st&&S.st.crop&&S.st.crop[c]>0){B.c[c]=S.day;const C=CROPS[c];nw.push(CIC[c]+' <b>'+C.n+'</b> — 💡 '+C.tip)}});
+ S.ents.forEach(E=>{if(E&&E.t!=='kebun'&&E.st==='on'&&!B.t[E.t]){B.t[E.t]=S.day;const T=TYPES[E.t];nw.push(T.ic+' <b>'+T.n+'</b> — 💡 '+(T.tips&&T.tips[0]||''))}});
+ if(!quiet)bookNew(nw)}
+function bookFish(n){if(VISIT||!BOOK_FISH[n])return;const B=bk();if(B.f[n])return;B.f[n]=S.day;bookNew(['🐟 <b>'+n+'</b> — '+BOOK_FISH[n]])}
+function bookModal(){const B=bk();let h='<h2>📖 Buku Kampung</h2><p><small>Kumpul semua: tuai setiap jenis sayur, mulakan setiap projek ternakan/ladang, dan pancing setiap ikan sungai. Setiap catatan ada ilmu bertani sebenar.</small></p>';
+ for(const[s,title,rw]of BOOK_SEC){const ks=bookKeys(s),got=ks.filter(k=>B[s][k]).length,done=got===ks.length;
+  h+='<h3>'+title+' ('+got+'/'+ks.length+')</h3>';
+  h+=ks.map(k=>{const have=B[s][k];if(s==='c'){const C=CROPS[k];return'<div class="row"><span>'+(have?CIC[k]+' <b>'+C.n+'</b><br><small>⏱️ '+C.real+' · 🕳️ '+C.dep+' · ↔️ '+C.sp+'<br>💡 '+C.tip+'</small>':'❓ <b>???</b><br><small>'+(S.lvl<C.tier?'Benih dibuka di Tahap '+C.tier:'Tanam & tuai sekali untuk buka')+'</small>')+'</span></div>'}
+   if(s==='t'){const T=TYPES[k];return'<div class="row"><span>'+(have?T.ic+' <b>'+T.n+'</b><br><small>'+(T.tips||[]).slice(0,2).map(x=>'💡 '+x).join('<br>')+'</small>':'❓ <b>???</b><br><small>'+(S.lvl<PLV[k]?'Dibuka di Tahap '+PLV[k]:'Mulakan projek ini untuk buka')+'</small>')+'</span></div>'}
+   return'<div class="row"><span>'+(have?'🐟 <b>'+k+'</b><br><small>'+BOOK_FISH[k]+'</small>':'❓ <b>???</b><br><small>Pancing di sungai — ada ikan yang jarang dijumpai</small>')+'</span></div>'}).join('');
+  h+='<p>'+(B.r[s]?'✅ Ganjaran sudah dituntut':done?'<button class="pri" data-a="bookClaim:'+s+'">🎁 Tuntut ganjaran '+rm(rw)+'</button>':'<small>🎁 Lengkapkan untuk ganjaran '+rm(rw)+'</small>')+'</p>'}
+ modal(h)}
+A.bookClaim=s=>{const B=bk(),sec=BOOK_SEC.find(x=>x[0]===s);if(!sec||B.r[s])return;if(!bookKeys(s).every(k=>B[s][k]))return;B.r[s]=S.day;pay(sec[2],'Ganjaran Buku Kampung');gainXP(50);save();toast('🎉 '+sec[1]+' lengkap! +'+rm(sec[2]));bookModal()};
 function gmVisitors(){const L=Object.entries(PRES).filter(([id,a])=>Date.now()-a.last<20000);if(!L.length)return'<p><small>Tiada pelawat di ladang anda sekarang.</small></p>';
  return L.map(([id,a])=>'<div class="row"><span>👤 <b>'+a.name+'</b></span><span style="display:flex;gap:4px">'+[100,500,1000].map(v=>'<button data-a="gmGift:'+id+':'+v+'">RM'+v+'</button>').join('')+'</span></div>').join('')}
 A.reset=()=>{noSave=true;try{localStorage.removeItem(SAVE)}catch(e){}location.reload()};
@@ -2083,8 +2110,8 @@ A.bkBack=()=>{if(igP)igShow();else installGuide()};
 A.restoreUI=()=>modal('<h2>♻️ Pulihkan Progress</h2><p>Tampal kod sandaran anda di bawah. <b>Progress sekarang akan diganti.</b></p><textarea id="rsc" style="width:100%;height:110px;font-size:11px;border-radius:8px" placeholder="Tampal kod di sini"></textarea><p><button class="pri" data-a="restore">♻️ Pulihkan</button></p>');
 A.restore=()=>{const v=($('#rsc').value||'').trim();try{const j=decodeURIComponent(escape(atob(v)));const o=JSON.parse(j);if(!o||!o.veh||o.day===undefined)throw 0;noSave=true;localStorage.setItem(SAVE,j);localStorage.setItem('rf_inst','1');toast('✅ Progress dipulihkan!');setTimeout(()=>location.reload(),600)}catch(e){toast('❌ Kod tidak sah — semak semula')}};
 
-$('#bBuild').onclick=()=>{if(build)buildEnd();else buildStart()};$('#bHelp').onclick=helpModal;$('#bMore').onclick=()=>{if(modalOn)return;const it=[['bFarm','📋','Ladang saya'],['bAch','🏆','Pencapaian'],['bMis','🎯','Misi'],['bFr','🧑‍🤝‍🧑','Kawan'],['bRec','📒','Rekod wang'],['bHelp','❓','Bantuan'],['gfx','⚙️','Grafik']];if(typeof isGM!=='undefined'&&isGM)it.push(['bGM','🛠️','GM']);const ach=Object.values(S.ach||{}).includes('ok');
- modal('<h2>☰ Menu</h2><div class="mgrid">'+it.map(x=>'<button data-a="mGo:'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+(x[0]==='bAch'&&ach?'<i class="dt"></i>':'')+'</button>').join('')+'</div>')};A.mGo=id=>{closeModal();if(id==='gfx'){setTimeout(gfxModal,60);return}setTimeout(()=>document.getElementById(id).click(),60)};$('#bAch').onclick=()=>{achCheck();achModal()};$('#bMis').onclick=misModal;$('#bFr').onclick=()=>{if(VISIT)return;frModal()};$('#bGM').onclick=()=>{if(isGM)gmPanel()};$('#stat').addEventListener('click',e=>{if(e.target.closest('[data-onl],[data-vis]')){if(!VISIT&&!modalOn)frModal();return}if(e.target.closest('[data-cloud]'))$('#bCloud').click()});$('#bCloud').onclick=()=>{if(fbU)modal('<h2>☁️ Simpanan Awan</h2>'+gCard());else loginGate(null)};$('#bBag').onclick=bagModal;$('#bRec').onclick=recModal;$('#bFarm').onclick=farmModal;
+$('#bBuild').onclick=()=>{if(build)buildEnd();else buildStart()};$('#bHelp').onclick=helpModal;$('#bMore').onclick=()=>{if(modalOn)return;const it=[['bFarm','📋','Ladang saya'],['bBook','📖','Buku Kampung'],['bAch','🏆','Pencapaian'],['bMis','🎯','Misi'],['bFr','🧑‍🤝‍🧑','Kawan'],['bRec','📒','Rekod wang'],['bHelp','❓','Bantuan'],['gfx','⚙️','Grafik']];if(typeof isGM!=='undefined'&&isGM)it.push(['bGM','🛠️','GM']);const ach=Object.values(S.ach||{}).includes('ok');
+ modal('<h2>☰ Menu</h2><div class="mgrid">'+it.map(x=>'<button data-a="mGo:'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+(x[0]==='bAch'&&ach?'<i class="dt"></i>':'')+'</button>').join('')+'</div>')};A.mGo=id=>{closeModal();if(id==='gfx'){setTimeout(gfxModal,60);return}setTimeout(()=>document.getElementById(id).click(),60)};$('#bAch').onclick=()=>{achCheck();achModal()};$('#bMis').onclick=misModal;$('#bBook').onclick=()=>{if(VISIT){toast('📖 Buka Buku Kampung di ladang sendiri');return}bookFill();bookModal()};$('#bFr').onclick=()=>{if(VISIT)return;frModal()};$('#bGM').onclick=()=>{if(isGM)gmPanel()};$('#stat').addEventListener('click',e=>{if(e.target.closest('[data-onl],[data-vis]')){if(!VISIT&&!modalOn)frModal();return}if(e.target.closest('[data-cloud]'))$('#bCloud').click()});$('#bCloud').onclick=()=>{if(fbU)modal('<h2>☁️ Simpanan Awan</h2>'+gCard());else loginGate(null)};$('#bBag').onclick=bagModal;$('#bRec').onclick=recModal;$('#bFarm').onclick=farmModal;
 
 /* ================= MEMANCING (mini game) ================= */
 let fishS=null;
@@ -2110,7 +2137,7 @@ function fishTick(dt){const F=fishS;if(!F)return;F.t+=dt;
   F.tt-=dt;if(F.tt<=0){F.ft=.1+Math.random()*.8;F.tt=.8+Math.random()*1.2}const d=F.ft-F.fy;F.fy+=Math.sign(d)*Math.min(Math.abs(d),F.fv*dt*2);
   const inside=F.fy>=F.zy-.03&&F.fy<=F.zy+F.zh+.03;F.prog+=(inside?.42:-.12)*dt;
   const zE=$('#zone'),fE=$('#fishI'),pE=$('#progF');if(zE){zE.style.bottom=(F.zy*100)+'%';zE.style.height=(F.zh*100)+'%';fE.style.bottom=(F.fy*100)+'%';pE.style.height=(Math.max(0,Math.min(1,F.prog))*100)+'%'}
-  if(F.prog>=1){const[p,cat]=RIVER[F.fish];const ok=fit(S.inv,BEGCAP,'ikan_'+F.fish,1);st('fish');gainXP(p>=18?8:4);
+  if(F.prog>=1){const[p,cat]=RIVER[F.fish];const ok=fit(S.inv,BEGCAP,'ikan_'+F.fish,1);st('fish');try{bookFish(F.fish)}catch(e){}gainXP(p>=18?8:4);
    fishEnd('<p class="bigtxt">🎉 Dapat ikan '+F.fish+'!</p><p style="text-align:center">Kategori: <b class="price">'+cat+'</b> · Harga: <b class="price">'+rm(p)+'</b></p>'+(ok?'':'<p style="text-align:center">🎒 Beg penuh — ikan dilepaskan semula.</p>'))}
   else if(F.prog<=0)fishEnd('<p class="bigtxt">💦 Ikan terlepas!</p><p style="text-align:center">Ikan '+F.fish+' berjaya lari. Cuba lagi!</p>')}}
 
@@ -2205,7 +2232,7 @@ function newDay(msg){const rode=inVeh;workersFinishDay();driverReset();CH.ulatMa
   const nW=W.reduce((a,E)=>a+E.worker,0)+(S.helperOwed>0?S.helper:0);if(S.money>=tot){pay(-tot,'Gaji bulanan '+nW+' pekerja');W.forEach(E=>E.owed=0);S.helperOwed=0;gaji='<br>💵 <b>Hari gaji!</b> Anda membayar gaji bulanan '+nW+' pekerja: <b>'+rm(tot)+'</b>.'}
   else{W.forEach(E=>{E.worker=0;E.owed=0});S.helper=0;S.helperOwed=0;gaji='<br>😟 <b>Hari gaji — duit tak cukup ('+rm(tot)+')!</b> Pekerja berhenti kerja.'}}}
  if((S.day-1)%BULAN===0&&S.driver&&S.driverOwed>0){const f=Math.round(S.driverOwed*10)/10;if(S.money>=f){pay(-f,'Gaji Pemandu Lori');S.driverOwed=0;gaji+='<br>🚚 Gaji pemandu lori dibayar: <b>'+rm(f)+'</b>.'}else{S.driver=0;S.driverOwed=0;gaji+='<br>😟 Duit tak cukup untuk gaji pemandu lori ('+rm(f)+') — dia berhenti.'}}
- const news=chalDay()+vehNight(rode);refreshAll();save();say((msg?msg+' ':'')+'☀️ <b>Hari '+S.day+'</b> (bulan '+bulan()+') bermula · '+WEA[S.weather].join(' ')+(S.ev&&S.ev.heat>0?' 🔥 Panas':'')+(S.weather===2?'<br>🌧️ Hujan menyiram semua batas hari ini.':'')+gaji+lossTxt()+news,gaji||lossTxt()||news?18:6)}
+ try{bookFill()}catch(e){}const news=chalDay()+vehNight(rode);refreshAll();save();say((msg?msg+' ':'')+'☀️ <b>Hari '+S.day+'</b> (bulan '+bulan()+') bermula · '+WEA[S.weather].join(' ')+(S.ev&&S.ev.heat>0?' 🔥 Panas':'')+(S.weather===2?'<br>🌧️ Hujan menyiram semua batas hari ini.':'')+gaji+lossTxt()+news,gaji||lossTxt()||news?18:6)}
 
 /* ================= CABARAN PETANI SEBENAR ================= */
 const CH={ulatMati:0,sakit:0};
@@ -2487,7 +2514,7 @@ setInterval(save,10000);
 requestAnimationFrame(loop);
 const gNever=()=>{try{return localStorage.getItem('rf_g')!=='1'}catch(e){return true}};
 try{if(localStorage.getItem('rf_upd')==='1'){localStorage.removeItem('rf_upd');setTimeout(()=>toast('✨ RealFarm dikemas kini ke versi terbaru!'),1200)}}catch(e){}
-applyPend();newsCheck();setTimeout(()=>{if(!VISIT&&(!tutOn()||S.day>1))dailyCheck();achDot()},4000);
+applyPend();newsCheck();if(!VISIT)try{bookFill(!S.book)}catch(e){}setTimeout(()=>{if(!VISIT&&(!tutOn()||S.day>1))dailyCheck();achDot()},4000);
 if(!/github\.io$/.test(location.hostname)&&S.money<100000)S.money=100000; // VERSI UJIAN sahaja (bukan di GitHub)
 if(HO.x||HO.z){clearArea(-15+HO.x,-1+HO.z,7.5,12)}
 if(VISIT){noSave=true;setTimeout(()=>{const b=$('#banner');b.classList.remove('hide');b.style.cssText='width:auto;padding:5px 8px;top:calc(max(10px,env(safe-area-inset-top)) + 100px)';b.innerHTML='<div class="r" style="flex-wrap:nowrap;align-items:center;gap:6px"><b style="color:var(--acc);font-size:15px;white-space:nowrap">👀 '+String(VISIT.name||'').replace(/</g,'&lt;')+'</b><button class="pri" id="vEnd" style="padding:6px 10px;font-size:14px">🏠 Balik</button><button id="vGift" class="hide" style="padding:6px 10px;font-size:14px">🎁</button></div>';$('#vEnd').onclick=A.visitEnd;$('#vGift').onclick=()=>A.gmGiftVisit();if(typeof isGM!=='undefined'&&isGM)$('#vGift').classList.remove('hide')},500)}
