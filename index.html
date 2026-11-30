@@ -314,8 +314,23 @@ const NOTE=src=>'<div class="note">ℹ️ Nilai teknikal & SOP ialah anggaran un
 const nameOf=k=>{const[a,b,c]=k.split('_');
  if(a==='benih')return'Benih '+CROPS[b].n;if(a==='hasil')return CROPS[b].n+' gred '+c+' (kg)';if(a==='ikan')return'Ikan sungai: '+b;if(a==='kg')return SPECIES[b].n+' (kg)';if(a==='buah')return FRUIT[b].item;if(a==='agro')return AGRO[b].n+' ('+AGRO[b].u+')';
  return({telur:'Telur ayam (biji)',susu:'Susu lembu (liter)'})[k]||k};
+/* ================= MUSIM & PERAYAAN — ikut kalendar SEBENAR (kalendar game tidak berubah) ================= */
+/* Tarikh perayaan bulan Islam/Cina/Hindu berubah setiap tahun — tambah tahun baru di sini (sumber: senarai cuti umum rasmi). */
+const FEST_D={2026:{cny:'2-17',fitri:'3-21',adha:'5-27',deep:'11-8'},2027:{cny:'2-6',fitri:'3-10',adha:'5-17',deep:'10-28'}};
+const FEST={cny:{n:'Tahun Baru Cina',ic:'🧧',k:['hasil_sawi','hasil_bayam','ikan','kg'],m:1.25,tip:'Sayur hijau & ikan jadi hidangan wajib makan besar Tahun Baru Cina — permintaan naik, harga naik.'},
+ fitri:{n:'Hari Raya Aidilfitri',ic:'🌙',k:['telur','hasil_cili','hasil_bawang','hasil_tomato'],m:1.25,tip:'Menjelang Raya, orang kampung buat kuih, rendang & ketupat — telur, cili & daun bawang laris.'},
+ adha:{n:'Hari Raya Aidiladha',ic:'🐄',k:['susu','hasil_cili','hasil_bawang'],m:1.2,tip:'Musim korban — kambing & lembu disembelih dan dagingnya diagih. Rempah & sayur untuk gulai laris.'},
+ deep:{n:'Deepavali',ic:'🪔',k:['susu','hasil_tomato','hasil_kacang'],m:1.25,tip:'Susu banyak digunakan untuk manisan Deepavali seperti payasam — permintaan susu naik.'},
+ merdeka:{n:'Hari Merdeka',ic:'🇲🇾',k:[],m:1,tip:'31 Ogos 1957 — Persekutuan Tanah Melayu merdeka. Sektor pertanian ialah tulang belakang ekonomi negara masa itu.'},
+ xmas:{n:'Hari Krismas',ic:'🎄',k:['telur','susu'],m:1.2,tip:'Kek & biskut Krismas perlukan banyak telur dan susu.'}};
+function festNow(){const d=new Date(),y=d.getFullYear(),t=new Date(y,d.getMonth(),d.getDate()).getTime(),D=FEST_D[y]||{},L=[];
+ const add=(k,md)=>{if(!md)return;const[m,dd]=md.split('-').map(Number),f=new Date(y,m-1,dd).getTime(),diff=Math.round((t-f)/864e5);if(diff>=-7&&diff<=2)L.push(Object.assign({key:k,y,left:-diff},FEST[k]))};
+ for(const k of['cny','fitri','adha','deep'])add(k,D[k]);add('merdeka','8-31');add('xmas','12-25');return L}
+function seasonNow(){const m=new Date().getMonth()+1;return{tengkujuh:m>=11||m<=3,durian:m>=6&&m<=8}}
+let FESTC=null,FESTT=0;const festList=()=>{const n=Date.now();if(!FESTC||n-FESTT>60000){FESTC=festNow();FESTT=n}return FESTC};
+const festMul=k=>{let m=1;for(const F of festList())if(F.k.some(x=>k===x||k.startsWith(x+'_')))m=Math.max(m,F.m);return m};
 const pxMul=k=>{const e=S&&S.ev&&S.ev.px;if(!e||e.d<=0)return 1;const c=k.split('_')[1];return(k===e.k||c===e.k)?e.m:1};
-const priceOf=k=>pxMul(k)*priceOf0(k);
+const priceOf=k=>pxMul(k)*festMul(k)*priceOf0(k);
 const priceOf0=k=>{const[a,b,c]=k.split('_');
  if(a==='hasil')return Math.round(CROPS[b].price*(c==='A'?1:.8)*100)/100;if(a==='ikan')return(RIVER[b]||[5])[0];if(a==='kg')return SPECIES[b].price;if(a==='buah')return FRUIT[b].price;if(a==='agro')return AGRO[b]?AGRO[b].price:0;
  return({telur:.48,susu:8})[k]||0};
@@ -1762,13 +1777,22 @@ const misHave=k=>{let n=0;for(const o of[S.inv,S.gstore||{}])for(const x in o){i
 function misTake(k,q){let left=q;for(const o of[S.inv,S.gstore||{}])for(const x of Object.keys(o)){if(left<=0)break;if(k==='ikan'?x.startsWith('ikan_'):x===k||x.startsWith(k+'_')){const t=Math.min(o[x],left);put(o,x,-t);left-=t}}return q-left}
 const nearSiti=()=>dist2(4,-4.6)<36;
 /* ---- Pesanan harian (bertukar setiap hari dalam game) + ilmu bertani ---- */
+function festModal(){const F=festList(),se=seasonNow(),now=new Date();let h='<h2>🗓️ Musim & Perayaan</h2><p><small>Ikut <b>tarikh sebenar</b> ('+now.getDate()+'/'+(now.getMonth()+1)+'/'+now.getFullYear()+'). Kalendar ladang anda tidak berubah.</small></p>';
+ h+=F.length?F.map(f=>'<div class="card"><h4>'+f.ic+' '+f.n+(f.left>0?' · '+f.left+' hari lagi':f.left===0?' · hari ini!':'')+'</h4><small>📚 '+f.tip+(f.k.length?'<br>💰 Harga '+f.k.map(nameK).join(', ')+' <b>+'+Math.round((f.m-1)*100)+'%</b> di semua kedai':'')+'</small></div>').join(''):'<p>Tiada perayaan minggu ini.</p>';
+ if(se.tengkujuh)h+='<div class="card"><h4>🌧️ Musim Tengkujuh (Nov–Mac)</h4><small>📚 Monsun timur laut bawa hujan lebat, terutama di Pantai Timur. Di ladang: <b>lebih kerap hujan</b> (batas tersiram sendiri) tetapi petani sebenar perlu jaga <b>saliran</b> supaya akar tak reput & ternakan selamat dari banjir.</small></div>';
+ if(se.durian)h+='<div class="card"><h4>🌳 Musim Durian (Jun–Ogos)</h4><small>📚 Musim utama durian di Semenanjung. Pokok durian berbunga selepas musim kering dan bunganya didebungakan oleh <b>kelawar</b> pada waktu malam.</small></div>';
+ modal(h)}
+const nameK=k=>k==='ikan'||k==='kg'?'ikan':k.startsWith('hasil_')?CROPS[k.slice(6)].n:k==='telur'?'telur':k==='susu'?'susu':k;
+function festGreet(){if(VISIT)return;const F=festList()[0];if(!F)return;S.festSeen=S.festSeen||{};const id=F.key+F.y;if(S.festSeen[id])return;S.festSeen[id]=1;save();
+ say(F.ic+' <b>'+F.n+(F.left>0?' '+F.left+' hari lagi!':'!')+'</b><br>📚 '+F.tip+(F.k.length?'<br>💰 Harga <b>'+F.k.map(nameK).join(', ')+'</b> naik <b>'+Math.round((F.m-1)*100)+'%</b> sehingga 2 hari selepas perayaan.':''),12)}
 function dayGen(){if(VISIT)return;if(S.dmis&&S.dmis.d===S.day)return;const R=Math.random,pick=a=>a[Math.floor(R()*a.length)],pool=[];
  Object.keys(CROPS).filter(c=>S.lvl>=CROPS[c].tier).forEach(c=>{const C=CROPS[c];pool.push({k:'hasil_'+c,n:C.n,u:'kg',q:3+Math.floor(R()*4),p:C.price,tip:CIC[c]+' <b>'+C.n+'</b> matang dalam '+C.real+', jarak tanam '+C.sp+'. '+C.tip})});
  const tt=t=>(TYPES[t]&&TYPES[t].tips||[]);
  if(S.ents.some(E=>E.t==='ayam'&&E.st==='on'))pool.push({k:'telur',n:'Telur ayam',u:'biji',q:10+Math.floor(R()*3)*5,p:.48,tip:'🐔 '+(pick(tt('ayam'))||'Ayam bertelur lebih banyak bila reban bersih & cukup cahaya.')});
  if(S.ents.some(E=>E.t==='lembu'&&E.st==='on'))pool.push({k:'susu',n:'Susu lembu',u:'liter',q:4+Math.floor(R()*4),p:8,tip:'🐄 '+(pick(tt('lembu'))||'Lembu perlu air bersih sepanjang masa.')});
  {const f=pick(Object.keys(BOOK_FISH));pool.push({k:'ikan',n:'Ikan sungai',u:'ekor',q:1+Math.floor(R()*2),p:10,tip:'🐟 <b>'+f+'</b>: '+BOOK_FISH[f]})}
- const it=pick(pool);S.dmis={d:S.day,m:Object.assign(it,{who:pick(NPCM),got:0,rw:Math.round(it.q*it.p*1.5+15)})};save()}
+{const F=festList().find(f=>f.k.length);if(F&&R()<.7){const fp=pool.filter(p=>F.k.some(x=>p.k===x||p.k.startsWith(x+'_')||(x==='kg'&&p.k==='ikan')));if(fp.length){const q=pick(fp);q.tip=F.ic+' <b>'+F.n+'</b>: '+F.tip;q.rw=0;pool.length=0;pool.push(q)}}}
+ const it=pick(pool);S.dmis={d:S.day,m:Object.assign(it,{who:pick(NPCM),got:0,rw:Math.round(it.q*it.p*1.5+15)*(it.rw===0?1.3:1)|0})};save()}
 function dayCard(){dayGen();const D=S.dmis;if(!D)return'';const m=D.m,done=m.got>=m.q,have=misHave(m.k);
  return'<div class="card" style="border:2px solid #e0a91c;'+(done?'opacity:.7':'')+'"><h4>📋 Pesanan Hari Ini · '+m.who[0]+' '+m.who[1]+(done?' ✅':'')+'</h4><small>“Nak <b>'+m.q+' '+m.u+' '+m.n+'</b> hari ni.”<br>Ganjaran: <b class="price">'+rm(m.rw)+'</b> + 15 XP · Tamat bila anda tidur</small><p style="margin:6px 0;font-size:13px">📚 <b>Tahukah anda?</b> '+m.tip+'</p><small>Dihantar '+Math.floor(m.got)+'/'+m.q+' · Anda ada '+Math.floor(have)+' (beg + stor)</small>'+
   (!done?'<p><button '+(nearSiti()&&have>=1?'class="pri"':'disabled')+' data-a="dayGive">'+(nearSiti()?'📦 Hantar':'📍 Pergi ke gerai Mak Cik Siti')+'</button></p>':'')+'</div>'}
@@ -1812,8 +1836,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=76;
+const GAME_VER=77;
 const NEWS=[
+  [77,'🎉','Musim & perayaan sebenar','Game kini ikut <b>tarikh sebenar</b> untuk perayaan — Tahun Baru Cina, Hari Raya, Deepavali, Krismas & Merdeka. Seminggu sebelum perayaan, <b>harga barang berkaitan naik</b> dan pesanan harian bertema perayaan. Musim <b>tengkujuh</b> (Nov–Mac) bawa lebih banyak hujan. Ketuk lencana perayaan di bar atas untuk ilmu & info.'],
   [76,'🟤','Kesihatan tanah','Setiap batas kini ada <b>kesuburan tanah</b>. Sayur berbuah guna banyak nutrien, dan tanam sayur sama berturut-turut buat hasil jatuh & ulat mudah datang. Amalkan <b>giliran tanaman</b>, tanam <b>kacang panjang</b> (tambah nitrogen), tabur <b>baja kompos</b> (RM5), atau biar tanah berehat. Tanah subur = hasil <b>+10%</b>!'],
   [75,'📋','Pesanan harian','Setiap hari orang kampung buat <b>pesanan baru</b> — hantar di Gerai Mak Cik Siti untuk ganjaran. Setiap pesanan datang dengan <b>📚 Tahukah anda?</b>, ilmu bertani sebenar. Lihat di <b>☰ Menu → 🎯 Misi</b>.'],
   [74,'📖','Buku Kampung','Buka <b>☰ Menu → 📖 Buku Kampung</b>. Kumpul semua sayur, ternakan & ladang, dan ikan sungai — setiap catatan ada <b>ilmu bertani sebenar</b> (masa tuai, jarak tanam, tip). Lengkapkan satu bahagian untuk <b>ganjaran wang</b>!'],
@@ -2141,7 +2166,7 @@ A.restoreUI=()=>modal('<h2>♻️ Pulihkan Progress</h2><p>Tampal kod sandaran a
 A.restore=()=>{const v=($('#rsc').value||'').trim();try{const j=decodeURIComponent(escape(atob(v)));const o=JSON.parse(j);if(!o||!o.veh||o.day===undefined)throw 0;noSave=true;localStorage.setItem(SAVE,j);localStorage.setItem('rf_inst','1');toast('✅ Progress dipulihkan!');setTimeout(()=>location.reload(),600)}catch(e){toast('❌ Kod tidak sah — semak semula')}};
 
 $('#bBuild').onclick=()=>{if(build)buildEnd();else buildStart()};$('#bHelp').onclick=helpModal;$('#bMore').onclick=()=>{if(modalOn)return;const it=[['bFarm','📋','Ladang saya'],['bBook','📖','Buku Kampung'],['bAch','🏆','Pencapaian'],['bMis','🎯','Misi'],['bFr','🧑‍🤝‍🧑','Kawan'],['bRec','📒','Rekod wang'],['bHelp','❓','Bantuan'],['gfx','⚙️','Grafik']];if(typeof isGM!=='undefined'&&isGM)it.push(['bGM','🛠️','GM']);const ach=Object.values(S.ach||{}).includes('ok');
- modal('<h2>☰ Menu</h2><div class="mgrid">'+it.map(x=>'<button data-a="mGo:'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+(x[0]==='bAch'&&ach?'<i class="dt"></i>':'')+'</button>').join('')+'</div>')};A.mGo=id=>{closeModal();if(id==='gfx'){setTimeout(gfxModal,60);return}setTimeout(()=>document.getElementById(id).click(),60)};$('#bAch').onclick=()=>{achCheck();achModal()};$('#bMis').onclick=()=>{if(VISIT){toast('🎯 Misi dibuka di ladang sendiri');return}misModal()};$('#bBook').onclick=()=>{if(VISIT){toast('📖 Buka Buku Kampung di ladang sendiri');return}bookFill();bookModal()};$('#bFr').onclick=()=>{if(VISIT)return;frModal()};$('#bGM').onclick=()=>{if(isGM)gmPanel()};$('#stat').addEventListener('click',e=>{if(e.target.closest('[data-onl],[data-vis]')){if(!VISIT&&!modalOn)frModal();return}if(e.target.closest('[data-cloud]'))$('#bCloud').click()});$('#bCloud').onclick=()=>{if(fbU)modal('<h2>☁️ Simpanan Awan</h2>'+gCard());else loginGate(null)};$('#bBag').onclick=bagModal;$('#bRec').onclick=recModal;$('#bFarm').onclick=farmModal;
+ modal('<h2>☰ Menu</h2><div class="mgrid">'+it.map(x=>'<button data-a="mGo:'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+(x[0]==='bAch'&&ach?'<i class="dt"></i>':'')+'</button>').join('')+'</div>')};A.mGo=id=>{closeModal();if(id==='gfx'){setTimeout(gfxModal,60);return}setTimeout(()=>document.getElementById(id).click(),60)};$('#bAch').onclick=()=>{achCheck();achModal()};$('#bMis').onclick=()=>{if(VISIT){toast('🎯 Misi dibuka di ladang sendiri');return}misModal()};$('#bBook').onclick=()=>{if(VISIT){toast('📖 Buka Buku Kampung di ladang sendiri');return}bookFill();bookModal()};$('#bFr').onclick=()=>{if(VISIT)return;frModal()};$('#bGM').onclick=()=>{if(isGM)gmPanel()};$('#stat').addEventListener('click',e=>{if(e.target.closest('[data-fest]')){festModal();return}if(e.target.closest('[data-onl],[data-vis]')){if(!VISIT&&!modalOn)frModal();return}if(e.target.closest('[data-cloud]'))$('#bCloud').click()});$('#bCloud').onclick=()=>{if(fbU)modal('<h2>☁️ Simpanan Awan</h2>'+gCard());else loginGate(null)};$('#bBag').onclick=bagModal;$('#bRec').onclick=recModal;$('#bFarm').onclick=farmModal;
 
 /* ================= MEMANCING (mini game) ================= */
 let fishS=null;
@@ -2254,7 +2279,7 @@ A.first=()=>{closeModal();S.tut=0;tutShow()};
 function goHome(){if(inVeh)exitVeh(true);busy=null;player.position.set(HOME.x,0,HOME.z);player.rotation.y=0;target=null;pending=null;marker.visible=false;yaw=Math.PI*.15}
 function newDay(msg){const rode=inVeh;workersFinishDay();driverReset();CH.ulatMati=0;CH.sakit=0;if(S.saman>0){const f=S.saman;pay(-Math.min(f,Math.max(0,S.money)),'Saman tertunggak');S.saman=0;setTimeout(()=>toast('📮 Saman tertunggak '+rm(f)+' dipotong'),2500)}S.day++;S.min=6*60;goHome();Object.keys(LOSS).forEach(k=>LOSS[k]=0);S.ents.forEach(dayEnt);
  S.decor.forEach(d=>{const F=d&&FRUIT[d.t];if(F){d.a=(d.a||0)+1;if(d.a%F.every===0)d.f=Math.min(F.max,(d.f||0)+F.n)}});
- const r=Math.random();S.weather=r<.55?0:r<.78?1:2;
+ const r=Math.random(),tk=seasonNow().tengkujuh;S.weather=tk?(r<.4?0:r<.62?1:2):(r<.55?0:r<.78?1:2);
  if(S.weather===2)S.ents.forEach(E=>{if(E.beds)E.beds.forEach(b=>{if(b.st==='tanam')b.w=true})});
  if(S.helper)S.helperOwed+=GAJI_HELPER*S.helper/BULAN;
  if(S.driver)S.driverOwed=(S.driverOwed||0)+GAJI_DRIVER/BULAN;
@@ -2461,7 +2486,7 @@ function hud(){const n=nearest();
  if(n!==lastNear){lastNear=n;if(trayMode!=='nav')trayMode=''}
  tutCheck();navTick();$('#task').classList.toggle('tut',tutOn());$('#task').classList.toggle('hide',!tutOn());
  const bl=load(S.inv);let vs='';if(inVeh){const c=load(vcargo(inVeh));const o=vst(inVeh),F=FUEL[inVeh.id];vs='<span>🕐 <b>'+clock()+'</b></span><span>📦 Muatan <b class="'+(c>=vcap(inVeh)?'full':'')+'">'+c+'/'+vcap(inVeh)+'</b></span>'+(F?'<span>⛽ Minyak <b class="'+(o.fuel<F.tank*.15?'full':'')+'">'+Math.round(o.fuel/F.tank*100)+'%</b></span>':'')+'<span>🔧 Ketahanan <b class="'+(o.dmg>=60?'full':'')+'">'+(100-o.dmg)+'%</b></span>'+(POL.on?'<span class="full">🚨 DIKEJAR POLIS</span>':'')+vehInfo(inVeh)}
- document.body.classList.toggle('driving',!!inVeh);{const _h=inVeh?vs:(typeof fbU!=='undefined'?(fbU?'<span class="gok" data-cloud="1">☁️ <b>'+((fbU.displayName||fbU.email||'').split(' ')[0])+'</b> ✓</span>':'<span class="gno" data-cloud="1">⚠️ Belum log masuk Gmail</span>'):'')+(!VISIT&&visN()?'<span class="gok" data-vis="1">👥 <b>'+visN()+'</b> melawat</span>':'')+(onlN()?'<span class="gok" data-onl="1">🟢 <b>'+onlN()+'</b> online</span>':'')+'<span>Hari <b>'+S.day+'</b> · Bln '+bulan()+'</span><span>🕐 <b>'+clock()+'</b></span><span>'+WEA[S.weather].join(' ')+'</span><span>💰 <b>'+rm(S.money)+'</b></span><span>🎒 <b class="'+(bl>=BEGCAP?'full':'')+'">'+bl+'/'+BEGCAP+'</b></span><span>🪵 <b>'+S.kayu+'</b></span><span>⭐ <b>'+S.lvl+'</b></span>'+vs;if(_h!==lastStat){lastStat=_h;$('#stat').innerHTML=_h}}
+ document.body.classList.toggle('driving',!!inVeh);{const _h=inVeh?vs:(typeof fbU!=='undefined'?(fbU?'<span class="gok" data-cloud="1">☁️ <b>'+((fbU.displayName||fbU.email||'').split(' ')[0])+'</b> ✓</span>':'<span class="gno" data-cloud="1">⚠️ Belum log masuk Gmail</span>'):'')+(festList().length?'<span class="gok" data-fest="1">'+festList()[0].ic+' <b>'+festList()[0].n+'</b></span>':'')+(!VISIT&&visN()?'<span class="gok" data-vis="1">👥 <b>'+visN()+'</b> melawat</span>':'')+(onlN()?'<span class="gok" data-onl="1">🟢 <b>'+onlN()+'</b> online</span>':'')+'<span>Hari <b>'+S.day+'</b> · Bln '+bulan()+'</span><span>🕐 <b>'+clock()+'</b></span><span>'+WEA[S.weather].join(' ')+'</span><span>💰 <b>'+rm(S.money)+'</b></span><span>🎒 <b class="'+(bl>=BEGCAP?'full':'')+'">'+bl+'/'+BEGCAP+'</b></span><span>🪵 <b>'+S.kayu+'</b></span><span>⭐ <b>'+S.lvl+'</b></span>'+vs;if(_h!==lastStat){lastStat=_h;$('#stat').innerHTML=_h}}
  {const T=task(),h='<div class="lbl">🎯 TUGAS SETERUSNYA'+(T[2]?'<i>'+T[2]+'</i>':'')+'</div><b>'+T[0]+'</b><small>'+T[1]+'</small>';if($('#taskT').innerHTML!==h)$('#taskT').innerHTML=h}
  let u=null;if(n&&!busy){if(inVeh)u=n.park?['🅿️','Parking']:n.borong?[MKTI[n.borong].ic,'Jual di '+n.bname]:n.agro?n.vlab:n.gud?['📦','Muat dari stor']:n.station?['⛽','Isi & repair']:['📋','Semak & muat'];else if(inVeh&&stranded(inVeh))u=['📞','Panggil tunda'];else{const p=n.prim();if(p)u=[p.ic,p.l]}}
  bigNaik=false;{const nv0=!inVeh&&!busy&&nearVeh();if(nv0&&(!n||n.parkSpot)){bigNaik=true;u=nv0.id==='moto'?['🚲','NAIK BASIKAL']:nv0.id==='motor'?['🛵','NAIK MOTOSIKAL']:['🛻','NAIK PICKUP']}}
@@ -2544,7 +2569,7 @@ setInterval(save,10000);
 requestAnimationFrame(loop);
 const gNever=()=>{try{return localStorage.getItem('rf_g')!=='1'}catch(e){return true}};
 try{if(localStorage.getItem('rf_upd')==='1'){localStorage.removeItem('rf_upd');setTimeout(()=>toast('✨ RealFarm dikemas kini ke versi terbaru!'),1200)}}catch(e){}
-applyPend();newsCheck();if(!VISIT)try{bookFill(!S.book)}catch(e){}setTimeout(()=>{if(!VISIT&&(!tutOn()||S.day>1))dailyCheck();achDot()},4000);
+applyPend();newsCheck();setTimeout(()=>{try{festGreet()}catch(e){}},9000);if(!VISIT)try{bookFill(!S.book)}catch(e){}setTimeout(()=>{if(!VISIT&&(!tutOn()||S.day>1))dailyCheck();achDot()},4000);
 if(!/github\.io$/.test(location.hostname)&&S.money<100000)S.money=100000; // VERSI UJIAN sahaja (bukan di GitHub)
 if(HO.x||HO.z){clearArea(-15+HO.x,-1+HO.z,7.5,12)}
 if(VISIT){noSave=true;setTimeout(()=>{const b=$('#banner');b.classList.remove('hide');b.style.cssText='width:auto;padding:5px 8px;top:calc(max(10px,env(safe-area-inset-top)) + 100px)';b.innerHTML='<div class="r" style="flex-wrap:nowrap;align-items:center;gap:6px"><b style="color:var(--acc);font-size:15px;white-space:nowrap">👀 '+String(VISIT.name||'').replace(/</g,'&lt;')+'</b><button class="pri" id="vEnd" style="padding:6px 10px;font-size:14px">🏠 Balik</button><button id="vGift" class="hide" style="padding:6px 10px;font-size:14px">🎁</button></div>';$('#vEnd').onclick=A.visitEnd;$('#vGift').onclick=()=>A.gmGiftVisit();if(typeof isGM!=='undefined'&&isGM)$('#vGift').classList.remove('hide')},500)}
