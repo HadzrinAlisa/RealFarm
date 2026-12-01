@@ -1524,14 +1524,33 @@ mark(BALAI.x,BALAI.z,'🚓');
 I.push({x:BALAI.x,z:BALAI.z+4.4,r:2.6,prim:()=>stolenList().some(id=>!S.veh[id].stolen.rep)?{ic:'📝',l:'Laporkan kenderaan dicuri',go:reportStolen}:S.saman>0?{ic:'💳',l:'Bayar saman '+rm(S.saman),dis:S.money<S.saman,go:()=>{const c=S.saman;pay(-c,'Bayar saman polis');S.saman=0;save();say('👮 Saman <b>'+rm(c)+'</b> dijelaskan. Terima kasih — pandu berhemah ya!',6)}}:
  {ic:'👮',l:'Balai Polis',go:()=>say('👮 <b>Balai Polis</b> — Pandu berhemah: beri laluan kepada pejalan kaki, jaga jarak, jangan memandu laju di kawasan kampung. Langgar orang atau kenderaan = <b>dikejar polis & saman</b>. Lari dari polis = saman <b>+50%</b>.',10)}});
 function crime(why,fine){POL.why.push(why);POL.fine+=fine;if(!POL.on){POL.on=true;POL.t=0;toast('🚨 Polis mengejar anda! ('+why+')');say('🚨 <b>'+why+'</b> — Polis datang! Berhenti untuk saman biasa, atau cuba lari jauh (25 saat) — tapi jika terlepas, saman +50% dipotong esok.',6)}else toast('🚨 '+why+' — saman bertambah')}
+/* Kereta polis: ikut jalan raya, tidak tembus bangunan / ladang / sungai */
+const ROADZ=-33.6,polRoad=z=>Math.abs(z-ROADZ)<3.3;
+function polBlocked(x,z,r){if(Math.abs(x)>WX-3||z<-78||z>74)return true;if(z>30.9&&z<37.3&&!(Math.abs(x-BRX)<2.1-r*.3))return true;
+ for(const b of solid)if(!b.off&&Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)return true;
+ for(const E of S.ents){if(!E)continue;const L=lotOf(E);if(L){if(x>L.x0-r&&x<L.x1+r&&z>L.z0-r&&z<L.z1+r)return true}else if(Math.abs(x-E.x)<FOOT.hw+r&&Math.abs(z-E.z)<FOOT.hd+r)return true}
+ return false}
+function polPlan(tx,tz){const g=POLCAR.position,lane=z=>ROADZ+(z>ROADZ?1.7:-1.7),fp=(x,z)=>findPath(g.x,g.z,x,z,polBlocked,.9);
+ const cross=(tz>33.5)!==(g.z>33.5),ax=Math.max(-WX+4,Math.min(WX-4,cross?BRX:tx));
+ if(!polRoad(g.z)){let gx=tx,gz=tz;if(cross){if(Math.abs(g.x-BRX)<2.5&&g.z>28.5&&g.z<39.5)return[{x:BRX,z:g.z<33.5?38.6:29.4}];gx=BRX;gz=g.z<33.5?29.4:38.6}
+  if(Math.hypot(gx-g.x,gz-g.z)<70){const p=fp(gx,gz);if(p)return p}if(g.z>33.5)return[];const p=fp(g.x,ROADZ);return p||[{x:g.x,z:ROADZ}]}
+ if(Math.abs(g.x-ax)>5)return[{x:ax,z:lane(g.z)}];
+ if(polRoad(tz)&&!cross)return[{x:tx,z:tz}];
+ const p=cross?fp(BRX,g.z<33.5?29.4:38.6):fp(tx,tz);return p||[]}
+function polDrive(tx,tz,sp,dt){const g=POLCAR,P=g.position;POL.rp=(POL.rp||0)-dt;
+ if(POL.rp<=0||!POL.path){POL.rp=.9;POL.path=polPlan(tx,tz)}
+ let w=POL.path[0];while(w&&Math.hypot(w.x-P.x,w.z-P.z)<.8){POL.path.shift();w=POL.path[0]}
+ if(!w){POL.stuck=1;return}POL.stuck=0;const dx=w.x-P.x,dz=w.z-P.z,l=Math.hypot(dx,dz),st=Math.min(l,(polRoad(P.z)?sp:Math.min(sp,7))*dt),nx=P.x+dx/l*st,nz=P.z+dz/l*st;
+ if(polBlocked(nx,nz,.7)&&!polBlocked(P.x,P.z,.7)){POL.rp=0;POL.stuck=1;return}
+ P.x=nx;P.z=nz;g.rotation.y=Math.atan2(dx,dz)}
 function polTick(dt,t){const g=POLCAR;if(!g)return;const blink=Math.floor(t/180)%2;
- if(!POL.on){g.userData.r.visible=g.userData.b.visible=true;const h=g.userData.home,dx=h[0]-g.position.x,dz=h[1]-g.position.z,l=Math.hypot(dx,dz);if(l>.5){const st=Math.min(l,14*dt);g.position.x+=dx/l*st;g.position.z+=dz/l*st;g.rotation.y=Math.atan2(dx,dz)}return}
+ if(!POL.on){g.userData.r.visible=g.userData.b.visible=true;const h=g.userData.home;if(Math.hypot(h[0]-g.position.x,h[1]-g.position.z)>.8)polDrive(h[0],h[1],12,dt);else POL.path=null;return}
  g.userData.r.visible=!!blink;g.userData.b.visible=!blink;POL.t+=dt;const tp=inVeh?inVeh.g.position:player.position,dx=tp.x-g.position.x,dz=tp.z-g.position.z,l=Math.hypot(dx,dz);
- if(l>140&&POL.t<1){g.position.set(tp.x-dx/l*120,0,tp.z-dz/l*120)}
- if(l<2.8){const f=POL.fine;POL.on=false;if(inVeh)inVeh.sp=0;pay(-Math.min(f,Math.max(0,S.money)),'Saman polis');if(S.money<0)S.money=0;
+ if(l>140&&POL.t<1){g.position.set(Math.max(-WX+4,Math.min(WX-4,tp.x-Math.sign(dx||1)*110)),0,ROADZ-1.7);POL.path=null}
+ if(l<2.8||(POL.stuck&&l<5)){const f=POL.fine;POL.on=false;POL.path=null;if(inVeh)inVeh.sp=0;pay(-Math.min(f,Math.max(0,S.money)),'Saman polis');if(S.money<0)S.money=0;
   say('👮 <b>Anda ditahan polis.</b> Kesalahan: '+POL.why.join(', ')+'. Saman <b>'+rm(f)+'</b> dibayar.<br>📗 Undang-undang jalan raya: beri laluan kepada pejalan kaki & kenderaan lain, kurangkan laju di kawasan orang ramai.',12);POL.fine=0;POL.why=[];save();return}
- if(POL.t>25||(l>70&&POL.t>8)){const f=Math.round(POL.fine*1.5);S.saman=(S.saman||0)+f;POL.on=false;POL.fine=0;POL.why=[];toast('🚓 Polis kehilangan jejak');say('📮 Polis hilang jejak — tetapi nombor plat anda dicatat. <b>Saman '+rm(f)+'</b> (+50%) akan dipotong esok pagi, atau bayar di Balai Polis.',10);save();return}
- const st=Math.min(l,Math.min(17,6+POL.t*1.5)*dt);g.position.x+=dx/l*st;g.position.z+=dz/l*st;g.rotation.y=Math.atan2(dx,dz)}
+ if(POL.t>25||(l>70&&POL.t>8)){const f=Math.round(POL.fine*1.5);S.saman=(S.saman||0)+f;POL.on=false;POL.path=null;POL.fine=0;POL.why=[];toast('🚓 Polis kehilangan jejak');say('📮 Polis hilang jejak — tetapi nombor plat anda dicatat. <b>Saman '+rm(f)+'</b> (+50%) akan dipotong esok pagi, atau bayar di Balai Polis.',10);save();return}
+ polDrive(tp.x,tp.z,Math.min(17,6+POL.t*1.5),dt)}
 function npcHit(v){const sp=Math.abs(v.sp);if(sp<3)return;const g=v.g.position;
  for(const w of VILL){if(!w.n.visible||w.down>0)continue;const dx=w.n.position.x-g.x,dz=w.n.position.z-g.z;if(dx*dx+dz*dz<(v.r+.55)**2){w.down=5;w.n.rotation.x=-Math.PI/2;const l=Math.hypot(dx,dz)||1;w.n.position.x+=dx/l*1.2;w.n.position.z+=dz/l*1.2;v.sp*=.3;toast('🤕 Aduh! Anda terlanggar orang kampung');crime('Langgar pejalan kaki',50)}}
  for(const c of TRAF){if(c.hitT>0)continue;const gx=c.g.position.x,gz=c.g.position.z;if(Math.abs(g.x-gx)<(c.car?2.1:1.2)+v.r+.35&&Math.abs(g.z-gz)<(c.car?1.1:.55)+v.r+.35){c.hitT=4;c.sp=0;crime('Langgar kenderaan orang',30)}}}
@@ -1837,8 +1856,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=78;
+const GAME_VER=79;
 const NEWS=[
+  [79,'🚓','Polis ikut jalan raya','Kereta polis kini <b>ikut jalan raya</b> dan <b>tidak boleh menembusi</b> bangunan, ladang atau sungai — ia guna jambatan untuk menyeberang. Di luar jalan raya polis bergerak lebih perlahan.'],
   [78,'🏆','Senarai lebih kemas','<b>Pencapaian</b> yang sudah dituntut kini disembunyikan — yang boleh dituntut dipaparkan di atas. <b>Destinasi</b> hanya tunjuk tanah milik anda, dinamakan ikut apa yang anda usahakan (cth 🌴 Ladang Sawit · Lot U1).'],
   [77,'🎉','Musim & perayaan sebenar','Game kini ikut <b>tarikh sebenar</b> untuk perayaan — Tahun Baru Cina, Hari Raya, Deepavali, Krismas & Merdeka. Seminggu sebelum perayaan, <b>harga barang berkaitan naik</b> dan pesanan harian bertema perayaan. Musim <b>tengkujuh</b> (Nov–Mac) bawa lebih banyak hujan. Ketuk lencana perayaan di bar atas untuk ilmu & info.'],
   [76,'🟤','Kesihatan tanah','Setiap batas kini ada <b>kesuburan tanah</b>. Sayur berbuah guna banyak nutrien, dan tanam sayur sama berturut-turut buat hasil jatuh & ulat mudah datang. Amalkan <b>giliran tanaman</b>, tanam <b>kacang panjang</b> (tambah nitrogen), tabur <b>baja kompos</b> (RM5), atau biar tanah berehat. Tanah subur = hasil <b>+10%</b>!'],
@@ -2331,9 +2351,9 @@ const dist2=(x,z)=>(player.position.x-x)**2+(player.position.z-z)**2;
 let route=[];
 function fenced(x,z){for(let i=0;i<S.ents.length;i++){const E=S.ents[i],v=V3[i];if(!v||!v.fb||!v.fb.length)continue;const B=entBox(E);if(Math.abs(x-B.x)<6&&z>E.z-4.8&&z<E.z+v.fz1)return[E,v]}return null}
 /* ---- Cari laluan pintar (A*) — elak pagar, pokok, bangunan ---- */
-function losFree(ax,az,bx,bz,R){const d=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(d/.2));for(let k=1;k<=n;k++){const t=k/n;if(blocked(ax+(bx-ax)*t,az+(bz-az)*t,R))return false}return true}
-function findPath(sx,sz,tx,tz){const R=.36,C=.5,M=16,minX=Math.min(sx,tx)-M,maxX=Math.max(sx,tx)+M,minZ=Math.min(sz,tz)-M,maxZ=Math.max(sz,tz)+M,W=Math.ceil((maxX-minX)/C)+1,H=Math.ceil((maxZ-minZ)/C)+1;
- if(W*H>90000)return null;const N=W*H,bl=new Int8Array(N).fill(-1),X=i=>minX+(i%W)*C,Z=i=>minZ+Math.floor(i/W)*C,isB=i=>{if(bl[i]<0)bl[i]=blocked(X(i),Z(i),R)?1:0;return bl[i]===1};
+function losFree(ax,az,bx,bz,R,bf){bf=bf||blocked;const d=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(d/.2));for(let k=1;k<=n;k++){const t=k/n;if(bf(ax+(bx-ax)*t,az+(bz-az)*t,R))return false}return true}
+function findPath(sx,sz,tx,tz,bf,RR){bf=bf||blocked;const R=RR||.36,C=.5,M=16,minX=Math.min(sx,tx)-M,maxX=Math.max(sx,tx)+M,minZ=Math.min(sz,tz)-M,maxZ=Math.max(sz,tz)+M,W=Math.ceil((maxX-minX)/C)+1,H=Math.ceil((maxZ-minZ)/C)+1;
+ if(W*H>90000)return null;const N=W*H,bl=new Int8Array(N).fill(-1),X=i=>minX+(i%W)*C,Z=i=>minZ+Math.floor(i/W)*C,isB=i=>{if(bl[i]<0)bl[i]=bf(X(i),Z(i),R)?1:0;return bl[i]===1};
  const cell=(x,z)=>Math.max(0,Math.min(H-1,Math.round((z-minZ)/C)))*W+Math.max(0,Math.min(W-1,Math.round((x-minX)/C)));
  const st=cell(sx,sz);let gl=cell(tx,tz);bl[st]=0;
  if(isB(gl)){let best=-1,bd=1e9;const gi=gl%W,gj=Math.floor(gl/W);for(let r=1;r<=8&&best<0;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const ii=gi+di,jj=gj+dj;if(ii<0||jj<0||ii>=W||jj>=H)continue;const k=jj*W+ii;if(!isB(k)){const d=di*di+dj*dj;if(d<bd){bd=d;best=k}}}if(best<0)return null;gl=best}
@@ -2345,7 +2365,7 @@ function findPath(sx,sz,tx,tz){const R=.36,C=.5,M=16,minX=Math.min(sx,tx)-M,maxX
   for(const[di,dj,c]of NB){const ii=ki+di,jj=kj+dj;if(ii<0||jj<0||ii>=W||jj>=H)continue;const n=jj*W+ii;if(closed[n]||isB(n))continue;if(di&&dj&&(isB(kj*W+ii)||isB(jj*W+ki)))continue;const ng=g[k]+c;if(ng<g[n]){g[n]=ng;from[n]=k;push(n,ng+h(n))}}}
  if(!found)return null;const pts=[];for(let k=gl;k>=0;k=from[k]){pts.push({x:X(k),z:Z(k)});if(k===st)break}pts.reverse();pts[0]={x:sx,z:sz};
  if(gl===cell(tx,tz))pts[pts.length-1]={x:tx,z:tz};
- const out=[];let a=0;while(a<pts.length-1){let b=pts.length-1;while(b>a+1&&!losFree(pts[a].x,pts[a].z,pts[b].x,pts[b].z,R*.9))b--;out.push(pts[b]);a=b}return out}
+ const out=[];let a=0;while(a<pts.length-1){let b=pts.length-1;while(b>a+1&&!losFree(pts[a].x,pts[a].z,pts[b].x,pts[b].z,R*.9,bf))b--;out.push(pts[b]);a=b}return out}
 function goTo(x,z,p){if(z>30.8&&z<37.4&&!(Math.abs(x-BRX)<2)&&!(Math.abs(x-JTX)<1&&z<35.3))z=player.position.z>34?37.6:30.8;route=[];const P=player.position;let path=null;
  if(!inVeh&&(P.z<33.5)!==(z<33.5)){const a=P.z<33.5?29.4:38.6,b=P.z<33.5?38.6:29.4;path=(findPath(P.x,P.z,BRX,a)||[{x:BRX,z:a}]).concat([{x:BRX,z:b}],findPath(BRX,b,x,z)||[{x,z}])}
  else if(!inVeh&&blocked(x,z,.35)===false&&losFree(P.x,P.z,x,z,.33))path=[{x,z}];else if(!inVeh)path=findPath(P.x,P.z,x,z);
