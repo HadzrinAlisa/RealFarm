@@ -957,7 +957,8 @@ I.push({x:SHOPX.agri,z:-38.6,r:3,prim:()=>openHrs(8,18)?{ic:'🌱',l:'Kedai Pert
    if(lockL(WORKLV))ch.push({l:'🔒 Pemandu Lori — perlu Tahap '+WORKLV,dis:true,go:()=>{}});
    else if(!S.gud)ch.push({l:'🔒 Pemandu Lori — perlu Stor Rumah (naik taraf rumah)',dis:true,go:()=>{}});
    else if(!S.driver)ch.push({l:'🚚 Upah Pemandu Lori '+rm(GAJI_DRIVER)+'/bulan',go:()=>{S.driver=1;S.driverOwed=0;save();lastChips=null;say('🚚 <b>Pemandu Lori</b> diupah! Setiap pagi (8 pagi–12.30 tengah hari) dia ambil hasil <b>sayur, ikan, telur & susu</b> dari <b>Stor Rumah</b>, datang dengan <b>lori sendiri</b> (bukan Pickup anda), jual di Pasar Borong pada 85% dan bawa pulang duitnya (tolak minyak lori '+rm(DRV_FUEL)+'). Gaji '+rm(GAJI_DRIVER)+' sebulan.',14)}});
-   else ch.push({l:'👋 Berhentikan Pemandu Lori',go:()=>{if(S.driverOwed){const f=Math.round(S.driverOwed*10)/10;pay(-f,'Gaji akhir Pemandu Lori')}S.driver=0;S.driverOwed=0;save();lastChips=null;say('👋 Pemandu lori diberhentikan.',4)}})}
+   else{if((S.drvUp||0)<DRV_UPMAX)ch.push({l:'🚚 Besarkan lori (+500 → '+(drvCap()+500)+' unit) '+rm(drvUpPrice()),dis:S.money<drvUpPrice(),go:()=>{const p=drvUpPrice();if(S.money<p||(S.drvUp||0)>=DRV_UPMAX)return;pay(-p,'Besarkan lori pemandu');S.drvUp=(S.drvUp||0)+1;save();lastChips=null;say('🚚 Lori Pemandu Lori kini muat <b>'+drvCap()+' unit</b> setiap perjalanan.',6)}});else ch.push({l:'🚚 Lori sudah paling besar ('+drvCap()+' unit)',dis:true,go:()=>{}});
+   ch.push({l:'👋 Berhentikan Pemandu Lori',go:()=>{if(S.driverOwed){const f=Math.round(S.driverOwed*10)/10;pay(-f,'Gaji akhir Pemandu Lori')}S.driver=0;S.driverOwed=0;save();lastChips=null;say('👋 Pemandu lori diberhentikan.',4)}})}}
   ch.push({l:'📚 Buku SOP',go:sopBook});return ch}});
 const nWork=()=>S.ents.reduce((a,x)=>a+(+x.worker||0),0)+(+S.helper||0);function checkBulk(){const nw=nWork();if(nw>=2&&!S.bulk){S.bulk=true;setTimeout(()=>say('🎉 <b>Anda kini ada '+nw+' pekerja — anda seorang pengurus ladang!</b><br>Butang baru dibuka: <b>⚡ Kerjakan semua batas</b> dan <b>🧺 Tuai semua</b> di kebun.',14),6000);toast('🔓 Butang ⚡ Kerjakan semua batas dibuka!')}}
 function hire(i){const E=S.ents[i],T=TYPES[E.t];if((E.worker||0)>=MAXW)return;const first=!E.worker;E.worker=(E.worker||0)+1;E.check=S.day;if(first)E.owed=0;refreshEnt(i);lastChips=null;save();if(!first){say('👷 <b>Pekerja ke-'+E.worker+'</b> untuk '+T.n+' diupah! Mereka berkongsi kerja supaya projek besar siap cepat.<br>Gaji: '+E.worker+' × '+rm(GAJI[E.t])+' = <b>'+rm(GAJI[E.t]*E.worker)+' sebulan</b>.',10);checkBulk();return}const nw=S.ents.filter(x=>x.worker).length;
@@ -1239,7 +1240,8 @@ I.push({x:60,z:-52.6,r:3.2,prim:()=>{if(!openHrs(7,14))return closed('Sekolah',h
 I.push({x:80,z:-47.6,r:2.8,prim:()=>{if(!openHrs(8,17))return closed('Klinik Desa',hr(8),hr(17));return once('klinik')?{ic:'🏥',l:'Klinik Desa',go:()=>say('🏥 Anda sudah diperiksa hari ini. Jaga kesihatan!',5)}:
   {ic:'🩺',l:'Pemeriksaan kesihatan '+rm(1),go:()=>{if(S.money<1)return;pay(-1,'Klinik Desa');doneOnce('klinik');gainXP(3);save();lastChips=null;say('🩺 Doktor memeriksa tekanan darah anda — sihat! Nasihat doktor: '+['pakai sarung tangan, topeng & baju lengan panjang semasa menyembur racun.','minum air sekurang-kurangnya 8 gelas sehari bila bekerja di bawah panas.','rehat di tempat teduh antara 12 tengah hari – 3 petang untuk elak strok haba.','basuh tangan dengan sabun selepas mengurus ternakan.'][S.day%4],9)}}},chips:()=>[]});
 function placesX(P){P.push(['🍛 Warung Pak Abu',14,-45.2],['🕌 Masjid Kampung',36,-50.6],['🏫 Sekolah',60,-52.6],['🏥 Klinik Desa',80,-47.6],['🌾 Kilang Padi',-92,-54.2],['🌉 Jambatan ke Seberang Sungai',BRX,29.2],['⚖️ Pusat Pengumpulan Sawit & Getah',BRX,54.4],['🐟 Jeti Nelayan',JTX,30.2]);
- LOTS.forEach(L=>P.push([(ownLot(L.id)?'🏞️ Tanah anda ':'🏞️ Tanah dijual ')+'Lot '+L.id+' ('+ZONES[L.zn].n+')',(L.x0+L.x1)/2,L.f]))}
+ LOTS.forEach(L=>{if(!ownLot(L.id))return;const on=[];S.ents.forEach(E=>{if(E&&E.x>=L.x0&&E.x<=L.x1&&E.z>=L.z0&&E.z<=L.z1){const T=TYPES[E.t],n=T.ic+' '+T.n;if(!on.includes(n))on.push(n)}});
+  P.push([(on.length?on.slice(0,2).join(' & ')+(on.length>2?' +'+(on.length-2):''):'🏞️ Tanah kosong')+' · Lot '+L.id,(L.x0+L.x1)/2,L.f])})}
 
 /* ---------- PROJEK BAHARU: Sawah padi, getah, sawit & kolam ---------- */
 const lotOf=E=>E&&E.big&&LOTS.find(L=>L.id===E.lot);
@@ -1436,7 +1438,7 @@ function navTick(){if(!nav)return;const p=inVeh?inVeh.g.position:player.position
  $('#navA').style.transform='rotate('+a+'rad)';$('#navT').textContent=nav.n+' · '+Math.round(d)+' m'}
 
 /* ================= STOR LADANG (gudang pusat) ================= */
-const GUD={x:-10.6+HO.x,z:-9+HO.z},GCAP=[0,300,600,1200],GLV=[0,3,4,6],GPRICE=[0,0,1200,3000];
+const GUD={x:-10.6+HO.x,z:-9+HO.z},GCAP=[0,300,600,1200,2000,3000,4500,6000,8000],GLV=[0,3,4,6,7,8,10,12,14],GPRICE=[0,0,1200,3000,5000,8000,12000,18000,25000];
 const gcap=()=>GCAP[S.gud||0]+(HOUSES[S.house||0].store||0);let GUDG=null;
 function buildGud(){if(GUDG){scene.remove(GUDG);GUDG=null}if(!S.gud)return;buildStoreB();
  const G=GUDG=grp(-11.9+HO.x,-9+HO.z);G.rotation.y=Math.PI/2;box(3.2,.6,.06,lamb(signT('📦 STOR RUMAH','#5d4037','#fff')),0,3.05,0,G).castShadow=false;
@@ -1523,14 +1525,48 @@ mark(BALAI.x,BALAI.z,'🚓');
 I.push({x:BALAI.x,z:BALAI.z+4.4,r:2.6,prim:()=>stolenList().some(id=>!S.veh[id].stolen.rep)?{ic:'📝',l:'Laporkan kenderaan dicuri',go:reportStolen}:S.saman>0?{ic:'💳',l:'Bayar saman '+rm(S.saman),dis:S.money<S.saman,go:()=>{const c=S.saman;pay(-c,'Bayar saman polis');S.saman=0;save();say('👮 Saman <b>'+rm(c)+'</b> dijelaskan. Terima kasih — pandu berhemah ya!',6)}}:
  {ic:'👮',l:'Balai Polis',go:()=>say('👮 <b>Balai Polis</b> — Pandu berhemah: beri laluan kepada pejalan kaki, jaga jarak, jangan memandu laju di kawasan kampung. Langgar orang atau kenderaan = <b>dikejar polis & saman</b>. Lari dari polis = saman <b>+50%</b>.',10)}});
 function crime(why,fine){POL.why.push(why);POL.fine+=fine;if(!POL.on){POL.on=true;POL.t=0;toast('🚨 Polis mengejar anda! ('+why+')');say('🚨 <b>'+why+'</b> — Polis datang! Berhenti untuk saman biasa, atau cuba lari jauh (25 saat) — tapi jika terlepas, saman +50% dipotong esok.',6)}else toast('🚨 '+why+' — saman bertambah')}
+/* Kereta polis: ikut jalan raya, tidak tembus bangunan / ladang / sungai */
+const ROADZ=-33.6,polRoad=z=>Math.abs(z-ROADZ)<3.3;
+function polBlocked(x,z,r){if(Math.abs(x)>WX-3||z<-78||z>74)return true;if(z>30.9&&z<37.3&&!(Math.abs(x-BRX)<2.1-r*.3))return true;
+ for(const b of solid)if(!b.off&&Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)return true;
+ for(const E of S.ents){if(!E)continue;const L=lotOf(E);if(L){if(x>L.x0-r&&x<L.x1+r&&z>L.z0-r&&z<L.z1+r)return true}else if(Math.abs(x-E.x)<FOOT.hw+r&&Math.abs(z-E.z)<FOOT.hd+r)return true}
+ return false}
+function polPlan(tx,tz){const g=POLCAR.position,lane=z=>ROADZ+(z>ROADZ?1.7:-1.7),fp=(x,z)=>findPath(g.x,g.z,x,z,polBlocked,.9);
+ const cross=(tz>33.5)!==(g.z>33.5),ax=Math.max(-WX+4,Math.min(WX-4,cross?BRX:tx));
+ if(!polRoad(g.z)){let gx=tx,gz=tz;if(cross){if(Math.abs(g.x-BRX)<2.5&&g.z>28.5&&g.z<39.5)return[{x:BRX,z:g.z<33.5?38.6:29.4}];gx=BRX;gz=g.z<33.5?29.4:38.6}
+  if(Math.hypot(gx-g.x,gz-g.z)<70){const p=fp(gx,gz);if(p)return p}if(g.z>33.5)return[];const p=fp(g.x,ROADZ);return p||[{x:g.x,z:ROADZ}]}
+ if(Math.abs(g.x-ax)>5)return[{x:ax,z:lane(g.z)}];
+ if(polRoad(tz)&&!cross)return[{x:tx,z:tz}];
+ const p=cross?fp(BRX,g.z<33.5?29.4:38.6):fp(tx,tz);return p||[]}
+function polDrive(tx,tz,sp,dt){const g=POLCAR,P=g.position;POL.rp=(POL.rp||0)-dt;
+ if(POL.rp<=0||!POL.path){POL.rp=.9;POL.path=polPlan(tx,tz)}
+ let w=POL.path[0];while(w&&Math.hypot(w.x-P.x,w.z-P.z)<.8){POL.path.shift();w=POL.path[0]}
+ if(!w){POL.stuck=1;return}POL.stuck=0;const dx=w.x-P.x,dz=w.z-P.z,l=Math.hypot(dx,dz),st=Math.min(l,(polRoad(P.z)?sp:Math.min(sp,7))*dt),nx=P.x+dx/l*st,nz=P.z+dz/l*st;
+ if(polBlocked(nx,nz,.7)&&!polBlocked(P.x,P.z,.7)){POL.rp=0;POL.stuck=1;return}
+ P.x=nx;P.z=nz;g.rotation.y=Math.atan2(dx,dz)}
+function polCop(){if(!POL.cop){const n=person(0,0,0x0d47a1,0x0d47a1);n.visible=false;POL.cop=n}return POL.cop}
+function polFootEnd(){if(POL.cop)POL.cop.visible=false;POL.foot=false;POL.fpath=null}
+function polWalk(tx,tz,sp,dt){const c=POL.cop,P=c.position;POL.frp=(POL.frp||0)-dt;
+ if(POL.frp<=0||!POL.fpath){POL.frp=.7;POL.fpath=findPath(P.x,P.z,tx,tz)||[{x:tx,z:tz}]}
+ let w=POL.fpath[0];while(w&&Math.hypot(w.x-P.x,w.z-P.z)<.4){POL.fpath.shift();w=POL.fpath[0]}if(!w||(Math.hypot(tx-P.x,tz-P.z)<4&&losFree(P.x,P.z,tx,tz,.3)))w={x:tx,z:tz};
+ const dx=w.x-P.x,dz=w.z-P.z,l=Math.hypot(dx,dz),st=Math.min(l,sp*dt),nx=P.x+dx/l*st,nz=P.z+dz/l*st;
+ if(blocked(nx,nz,.3)&&!blocked(P.x,P.z,.3)){POL.frp=0;return}P.x=nx;P.z=nz;c.rotation.y=Math.atan2(dx,dz);POL.ph=(POL.ph||0)+dt*11;swing(c,POL.ph,.6)}
+function polCaught(){const f=POL.fine;POL.on=false;POL.path=null;polFootEnd();if(inVeh)inVeh.sp=0;pay(-Math.min(f,Math.max(0,S.money)),'Saman polis');if(S.money<0)S.money=0;
+ say('👮 <b>Anda ditahan polis.</b> Kesalahan: '+POL.why.join(', ')+'. Saman <b>'+rm(f)+'</b> dibayar.<br>📗 Undang-undang jalan raya: beri laluan kepada pejalan kaki & kenderaan lain, kurangkan laju di kawasan orang ramai.',12);POL.fine=0;POL.why=[];save()}
 function polTick(dt,t){const g=POLCAR;if(!g)return;const blink=Math.floor(t/180)%2;
- if(!POL.on){g.userData.r.visible=g.userData.b.visible=true;const h=g.userData.home,dx=h[0]-g.position.x,dz=h[1]-g.position.z,l=Math.hypot(dx,dz);if(l>.5){const st=Math.min(l,14*dt);g.position.x+=dx/l*st;g.position.z+=dz/l*st;g.rotation.y=Math.atan2(dx,dz)}return}
- g.userData.r.visible=!!blink;g.userData.b.visible=!blink;POL.t+=dt;const tp=inVeh?inVeh.g.position:player.position,dx=tp.x-g.position.x,dz=tp.z-g.position.z,l=Math.hypot(dx,dz);
- if(l>140&&POL.t<1){g.position.set(tp.x-dx/l*120,0,tp.z-dz/l*120)}
- if(l<2.8){const f=POL.fine;POL.on=false;if(inVeh)inVeh.sp=0;pay(-Math.min(f,Math.max(0,S.money)),'Saman polis');if(S.money<0)S.money=0;
-  say('👮 <b>Anda ditahan polis.</b> Kesalahan: '+POL.why.join(', ')+'. Saman <b>'+rm(f)+'</b> dibayar.<br>📗 Undang-undang jalan raya: beri laluan kepada pejalan kaki & kenderaan lain, kurangkan laju di kawasan orang ramai.',12);POL.fine=0;POL.why=[];save();return}
- if(POL.t>25||(l>70&&POL.t>8)){const f=Math.round(POL.fine*1.5);S.saman=(S.saman||0)+f;POL.on=false;POL.fine=0;POL.why=[];toast('🚓 Polis kehilangan jejak');say('📮 Polis hilang jejak — tetapi nombor plat anda dicatat. <b>Saman '+rm(f)+'</b> (+50%) akan dipotong esok pagi, atau bayar di Balai Polis.',10);save();return}
- const st=Math.min(l,Math.min(17,6+POL.t*1.5)*dt);g.position.x+=dx/l*st;g.position.z+=dz/l*st;g.rotation.y=Math.atan2(dx,dz)}
+ if(!POL.on){if(POL.foot){const c=POL.cop.position;if(Math.hypot(c.x-g.position.x,c.z-g.position.z)<1.6)polFootEnd();else{polWalk(g.position.x,g.position.z,5,dt);return}}
+  g.userData.r.visible=g.userData.b.visible=true;const h=g.userData.home;if(Math.hypot(h[0]-g.position.x,h[1]-g.position.z)>.8)polDrive(h[0],h[1],12,dt);else POL.path=null;return}
+ g.userData.r.visible=!!blink;g.userData.b.visible=!blink;POL.t+=dt;const tp=inVeh?inVeh.g.position:player.position,dx=tp.x-g.position.x,dz=tp.z-g.position.z,lc=Math.hypot(dx,dz);
+ if(lc>140&&POL.t<1){g.position.set(Math.max(-WX+4,Math.min(WX-4,tp.x-Math.sign(dx||1)*110)),0,ROADZ-1.7);POL.path=null}
+ /* polis turun & kejar berjalan kaki bila pemain berjalan kaki */
+ if(!POL.foot&&!inVeh&&(POL.stuck||(lc<12&&!polRoad(tp.z)))){const c=polCop();c.position.set(g.position.x+1.4,0,g.position.z);c.visible=true;POL.foot=true;POL.fpath=null;POL.ft=POL.t;toast('👮 Polis turun & kejar anda berjalan kaki!')}
+ if(POL.foot){const c=POL.cop.position;
+  if(inVeh){if(Math.hypot(c.x-g.position.x,c.z-g.position.z)<1.6){polFootEnd();toast('👮 Polis kembali ke kereta')}else polWalk(g.position.x,g.position.z,5.2,dt)}
+  else{const lf=Math.hypot(tp.x-c.x,tp.z-c.z);if(lf<1.3){polCaught();return}polWalk(tp.x,tp.z,5,dt)}}
+ const l=POL.foot?Math.hypot(tp.x-POL.cop.position.x,tp.z-POL.cop.position.z):lc;
+ if(!POL.foot&&(lc<2.8||(POL.stuck&&lc<5))){polCaught();return}
+ if((POL.foot?POL.t-POL.ft>20:POL.t>25)||(l>70&&POL.t>8)){const f=Math.round(POL.fine*1.5);S.saman=(S.saman||0)+f;POL.on=false;POL.path=null;POL.fine=0;POL.why=[];toast('🚓 Polis kehilangan jejak');say('📮 Polis hilang jejak — tetapi nombor plat anda dicatat. <b>Saman '+rm(f)+'</b> (+50%) akan dipotong esok pagi, atau bayar di Balai Polis.',10);save();return}
+ if(!POL.foot)polDrive(tp.x,tp.z,Math.min(17,6+POL.t*1.5),dt)}
 function npcHit(v){const sp=Math.abs(v.sp);if(sp<3)return;const g=v.g.position;
  for(const w of VILL){if(!w.n.visible||w.down>0)continue;const dx=w.n.position.x-g.x,dz=w.n.position.z-g.z;if(dx*dx+dz*dz<(v.r+.55)**2){w.down=5;w.n.rotation.x=-Math.PI/2;const l=Math.hypot(dx,dz)||1;w.n.position.x+=dx/l*1.2;w.n.position.z+=dz/l*1.2;v.sp*=.3;toast('🤕 Aduh! Anda terlanggar orang kampung');crime('Langgar pejalan kaki',50)}}
  for(const c of TRAF){if(c.hitT>0)continue;const gx=c.g.position.x,gz=c.g.position.z;if(Math.abs(g.x-gx)<(c.car?2.1:1.2)+v.r+.35&&Math.abs(g.z-gz)<(c.car?1.1:.55)+v.r+.35){c.hitT=4;c.sp=0;crime('Langgar kenderaan orang',30)}}}
@@ -1568,7 +1604,7 @@ function patrolSpot(list){const ok=list.map(j=>S.ents[j]).filter(E=>E&&E.st==='o
  else{const A=E.big?fieldArea(E):null;if(A){const z0=Math.min(A.zb,A.zf),z1=Math.max(A.zb,A.zf);x=E.x+A.x0+r()*(A.x1-A.x0);z=E.z+z0+r()*(z1-z0)}else{x=E.x+(r()-.5)*10;z=E.z+r()*5}}
  return{x,z,d:1.2+r()*1.4,w:'Memeriksa ladang',f:()=>{},i:undefined}}
 /* ---- Pemandu Lori: datang dengan LORI SENDIRI, muat hasil dari Stor Rumah, jual di Pasar Borong, pulang bawa duit ---- */
-const DRV_SELL=k=>WT(k)>0&&priceOf(k)>0&&(isBasah(k)||isKering(k)),DRV_FUEL=12,DRV_CAP=1000,DRV_ROAD=-33.6,DRV={ph:'idle',t:0,m:null,path:[],after:'idle'};
+const DRV_SELL=k=>WT(k)>0&&priceOf(k)>0&&(isBasah(k)||isKering(k)),DRV_FUEL=12,DRV_CAP=1000,DRV_UPMAX=8,drvCap=()=>DRV_CAP+500*Math.min(DRV_UPMAX,S.drvUp||0),drvUpPrice=()=>1500+1000*(S.drvUp||0),DRV_ROAD=-33.6,DRV={ph:'idle',t:0,m:null,path:[],after:'idle'};
 function mkLori(){const V=grp(0,0);for(const ox of[-.95,.95])for(const oz of[-1.7,1.5])cyl(.42,.42,.28,0x1b1b1b,ox,.42,oz,V,12).rotation.z=Math.PI/2;
  box(2.1,.4,4.8,0x6d4c41,0,.7,-.1,V);box(1.95,1.35,1.5,0xd84315,0,1.6,1.55,V);box(1.7,.6,.05,glass,0,1.9,2.32,V);
  box(.08,.9,2.8,0x9e9e9e,-1,1.35,-1.3,V);box(.08,.9,2.8,0x9e9e9e,1,1.35,-1.3,V);box(2.1,.9,.08,0x9e9e9e,0,1.35,-2.7,V);
@@ -1587,7 +1623,7 @@ function driverTick(dt){if(VISIT)return;const D=DRV;
   const dx=t[0]-m.position.x,dz=t[1]-m.position.z,l=Math.hypot(dx,dz);if(l<.4){D.path.shift();return}
   const st=Math.min(l,dt*(D.after==='load'||D.after==='unload'?9:16));m.position.x+=dx/l*st;m.position.z+=dz/l*st;m.rotation.y=Math.atan2(dx,dz);return}
  if(D.ph==='load'){D.t+=dt;if(D.t<2.5)return;
-  let rem=DRV_CAP;const L={},ks=Object.keys(S.gstore||{}).filter(k=>S.gstore[k]>0&&DRV_SELL(k)).sort((a,b)=>priceOf(b)-priceOf(a));
+  let rem=drvCap();const L={},ks=Object.keys(S.gstore||{}).filter(k=>S.gstore[k]>0&&DRV_SELL(k)).sort((a,b)=>priceOf(b)-priceOf(a));
   for(const k of ks){const w=WT(k);let n=Math.min(S.gstore[k],Math.floor(rem/w*10)/10);if(k==='telur'||k.startsWith('ikan_'))n=Math.floor(n);if(n<=0)continue;L[k]=n;rem-=n*w;put(S.gstore,k,-n)}
   if(Object.keys(L).length){S.trip={day:S.day,end:S.min+60,load:L};m.userData.ld.visible=true;gudFill();save();
    toast('🚚 Pemandu muat hasil & ke Pasar Borong…');say('🚚 <b>Pemandu lori</b> datang dengan lori sendiri, memuat hasil dari Stor Rumah ('+Object.keys(L).map(k=>L[k]+' '+nameOf(k)).join(', ')+') dan bertolak ke <b>Pasar Borong</b>. Dia pulang kira-kira 1 jam kemudian.',10)}
@@ -1749,10 +1785,10 @@ const DAILY=[20,30,40,60,80,100,200];
 function st(k,n=1,sub){if(k==='harvest'&&!sub)try{harvestPop()}catch(e){}S.st=S.st||{};if(sub){S.st[k]=S.st[k]||{};S.st[k][sub]=(S.st[k][sub]||0)+n}else S.st[k]=(S.st[k]||0)+n;achCheck();if(k==='crop'&&typeof bookFill==='function')try{bookFill()}catch(e){}}
 function achCheck(){S.ach=S.ach||{};let nw=0;for(const a of ACH){if(S.ach[a[0]])continue;if(a[3](S.st||{})>=a[4]){S.ach[a[0]]='ok';nw++;SFX.level();toast('🏆 Pencapaian: '+a[1]+' — tuntut hadiah di 🏆')}}achDot();return nw}
 function achDot(){const on=Object.values(S.ach||{}).includes('ok');const d=document.querySelector('#bAch .dot');if(d)d.classList.toggle('hide',!on);const m=document.querySelector('#bMore .dot');if(m)m.classList.toggle('hide',!on)}
-function achModal(){S.ach=S.ach||{};const rows=ACH.map(a=>{const v=Math.min(a[4],a[3](S.st||{})),sta=S.ach[a[0]],pc=Math.round(v/a[4]*100);
+function achModal(){S.ach=S.ach||{};const rows=ACH.filter(a=>S.ach[a[0]]!=='got').sort((x,y)=>(S.ach[y[0]]==='ok')-(S.ach[x[0]]==='ok')).map(a=>{const v=Math.min(a[4],a[3](S.st||{})),sta=S.ach[a[0]],pc=Math.round(v/a[4]*100);
   return'<div class="card" style="'+(sta==='ok'?'border-color:#ffd23f':sta==='got'?'opacity:.6':'')+'"><h4>'+a[1]+' '+(sta==='got'?'✅':'')+'</h4><small>'+a[2]+' · Hadiah <b>'+rm(a[5])+'</b></small><div style="height:9px;border-radius:5px;background:rgba(255,255,255,.15);margin:6px 0;overflow:hidden"><div style="height:100%;width:'+pc+'%;background:#e0a91c"></div></div><small>'+Math.floor(v)+' / '+a[4]+'</small>'+(sta==='ok'?'<p><button class="pri" data-a="achGet:'+a[0]+'">🎁 Tuntut '+rm(a[5])+'</button></p>':'')+'</div>'}).join('');
  const done=ACH.filter(a=>S.ach[a[0]]==='got').length;
- modal('<h2>🏆 Pencapaian</h2><p>'+done+' / '+ACH.length+' selesai · 📅 Log masuk berturut: <b>'+(S.streak||0)+' hari</b></p>'+rows)}
+ modal('<h2>🏆 Pencapaian</h2><p>'+done+' / '+ACH.length+' selesai · 📅 Log masuk berturut: <b>'+(S.streak||0)+' hari</b><br><small>Setiap pencapaian dituntut <b>sekali sahaja</b> — yang sudah dituntut disembunyikan.</small></p>'+(rows||'<p>🎉 Tahniah! Semua pencapaian sudah dituntut.</p>'))}
 A.achGet=id=>{const a=ACH.find(x=>x[0]===id);if(!a||S.ach[id]!=='ok')return;S.ach[id]='got';pay(a[5],'Hadiah pencapaian: '+a[1]);gainXP(20);save();achDot();achModal()};
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function dailyCheck(){const k=todayKey();if(S.lastLogin===k)return;const y=new Date(Date.now()-864e5),yk=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();
@@ -1836,8 +1872,11 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=77;
+const GAME_VER=81;
 const NEWS=[
+  [81,'📦','Lori & stor lebih besar','Di <b>Kedai Pertanian</b>, besarkan <b>lori Pemandu Lori</b> sebanyak <b>+500 unit</b> setiap kali (sehingga 5000 unit). <b>Stor Rumah</b> pun boleh dibesarkan lagi — sehingga <b>8000 unit</b> (ikut tahap).'],
+  [80,'🚓','Polis lebih realistik','Kereta polis kini <b>ikut jalan raya</b> dan <b>tidak boleh menembusi</b> bangunan, ladang atau sungai — ia guna jambatan untuk menyeberang. Kalau anda turun dan lari berjalan kaki, <b>polis turun & kejar berjalan kaki</b> juga. Larilah (butang LARI) — polis lebih laju daripada berjalan biasa!'],
+  [78,'🏆','Senarai lebih kemas','<b>Pencapaian</b> yang sudah dituntut kini disembunyikan — yang boleh dituntut dipaparkan di atas. <b>Destinasi</b> hanya tunjuk tanah milik anda, dinamakan ikut apa yang anda usahakan (cth 🌴 Ladang Sawit · Lot U1).'],
   [77,'🎉','Musim & perayaan sebenar','Game kini ikut <b>tarikh sebenar</b> untuk perayaan — Tahun Baru Cina, Hari Raya, Deepavali, Krismas & Merdeka. Seminggu sebelum perayaan, <b>harga barang berkaitan naik</b> dan pesanan harian bertema perayaan. Musim <b>tengkujuh</b> (Nov–Mac) bawa lebih banyak hujan. Ketuk lencana perayaan di bar atas untuk ilmu & info.'],
   [76,'🟤','Kesihatan tanah','Setiap batas kini ada <b>kesuburan tanah</b>. Sayur berbuah guna banyak nutrien, dan tanam sayur sama berturut-turut buat hasil jatuh & ulat mudah datang. Amalkan <b>giliran tanaman</b>, tanam <b>kacang panjang</b> (tambah nitrogen), tabur <b>baja kompos</b> (RM5), atau biar tanah berehat. Tanah subur = hasil <b>+10%</b>!'],
   [75,'📋','Pesanan harian','Setiap hari orang kampung buat <b>pesanan baru</b> — hantar di Gerai Mak Cik Siti untuk ganjaran. Setiap pesanan datang dengan <b>📚 Tahukah anda?</b>, ilmu bertani sebenar. Lihat di <b>☰ Menu → 🎯 Misi</b>.'],
@@ -2166,7 +2205,7 @@ A.restoreUI=()=>modal('<h2>♻️ Pulihkan Progress</h2><p>Tampal kod sandaran a
 A.restore=()=>{const v=($('#rsc').value||'').trim();try{const j=decodeURIComponent(escape(atob(v)));const o=JSON.parse(j);if(!o||!o.veh||o.day===undefined)throw 0;noSave=true;localStorage.setItem(SAVE,j);localStorage.setItem('rf_inst','1');toast('✅ Progress dipulihkan!');setTimeout(()=>location.reload(),600)}catch(e){toast('❌ Kod tidak sah — semak semula')}};
 
 $('#bBuild').onclick=()=>{if(build)buildEnd();else buildStart()};$('#bHelp').onclick=helpModal;$('#bMore').onclick=()=>{if(modalOn)return;const it=[['bFarm','📋','Ladang saya'],['bBook','📖','Buku Kampung'],['bAch','🏆','Pencapaian'],['bMis','🎯','Misi'],['bFr','🧑‍🤝‍🧑','Kawan'],['bRec','📒','Rekod wang'],['bHelp','❓','Bantuan'],['gfx','⚙️','Grafik']];if(typeof isGM!=='undefined'&&isGM)it.push(['bGM','🛠️','GM']);const ach=Object.values(S.ach||{}).includes('ok');
- modal('<h2>☰ Menu</h2><div class="mgrid">'+it.map(x=>'<button data-a="mGo:'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+(x[0]==='bAch'&&ach?'<i class="dt"></i>':'')+'</button>').join('')+'</div>')};A.mGo=id=>{closeModal();if(id==='gfx'){setTimeout(gfxModal,60);return}setTimeout(()=>document.getElementById(id).click(),60)};$('#bAch').onclick=()=>{achCheck();achModal()};$('#bMis').onclick=()=>{if(VISIT){toast('🎯 Misi dibuka di ladang sendiri');return}misModal()};$('#bBook').onclick=()=>{if(VISIT){toast('📖 Buka Buku Kampung di ladang sendiri');return}bookFill();bookModal()};$('#bFr').onclick=()=>{if(VISIT)return;frModal()};$('#bGM').onclick=()=>{if(isGM)gmPanel()};$('#stat').addEventListener('click',e=>{if(e.target.closest('[data-fest]')){festModal();return}if(e.target.closest('[data-onl],[data-vis]')){if(!VISIT&&!modalOn)frModal();return}if(e.target.closest('[data-cloud]'))$('#bCloud').click()});$('#bCloud').onclick=()=>{if(fbU)modal('<h2>☁️ Simpanan Awan</h2>'+gCard());else loginGate(null)};$('#bBag').onclick=bagModal;$('#bRec').onclick=recModal;$('#bFarm').onclick=farmModal;
+ modal('<h2>☰ Menu</h2><div class="mgrid">'+it.map(x=>'<button data-a="mGo:'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+(x[0]==='bAch'&&ach?'<i class="dt"></i>':'')+'</button>').join('')+'</div>')};A.mGo=id=>{closeModal();if(id==='gfx'){setTimeout(gfxModal,60);return}setTimeout(()=>document.getElementById(id).click(),60)};$('#bAch').onclick=()=>{if(VISIT){toast('🏆 Pencapaian dibuka di ladang sendiri');return}achCheck();achModal()};$('#bMis').onclick=()=>{if(VISIT){toast('🎯 Misi dibuka di ladang sendiri');return}misModal()};$('#bBook').onclick=()=>{if(VISIT){toast('📖 Buka Buku Kampung di ladang sendiri');return}bookFill();bookModal()};$('#bFr').onclick=()=>{if(VISIT)return;frModal()};$('#bGM').onclick=()=>{if(isGM)gmPanel()};$('#stat').addEventListener('click',e=>{if(e.target.closest('[data-fest]')){festModal();return}if(e.target.closest('[data-onl],[data-vis]')){if(!VISIT&&!modalOn)frModal();return}if(e.target.closest('[data-cloud]'))$('#bCloud').click()});$('#bCloud').onclick=()=>{if(fbU)modal('<h2>☁️ Simpanan Awan</h2>'+gCard());else loginGate(null)};$('#bBag').onclick=bagModal;$('#bRec').onclick=recModal;$('#bFarm').onclick=farmModal;
 
 /* ================= MEMANCING (mini game) ================= */
 let fishS=null;
@@ -2329,9 +2368,9 @@ const dist2=(x,z)=>(player.position.x-x)**2+(player.position.z-z)**2;
 let route=[];
 function fenced(x,z){for(let i=0;i<S.ents.length;i++){const E=S.ents[i],v=V3[i];if(!v||!v.fb||!v.fb.length)continue;const B=entBox(E);if(Math.abs(x-B.x)<6&&z>E.z-4.8&&z<E.z+v.fz1)return[E,v]}return null}
 /* ---- Cari laluan pintar (A*) — elak pagar, pokok, bangunan ---- */
-function losFree(ax,az,bx,bz,R){const d=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(d/.2));for(let k=1;k<=n;k++){const t=k/n;if(blocked(ax+(bx-ax)*t,az+(bz-az)*t,R))return false}return true}
-function findPath(sx,sz,tx,tz){const R=.36,C=.5,M=16,minX=Math.min(sx,tx)-M,maxX=Math.max(sx,tx)+M,minZ=Math.min(sz,tz)-M,maxZ=Math.max(sz,tz)+M,W=Math.ceil((maxX-minX)/C)+1,H=Math.ceil((maxZ-minZ)/C)+1;
- if(W*H>90000)return null;const N=W*H,bl=new Int8Array(N).fill(-1),X=i=>minX+(i%W)*C,Z=i=>minZ+Math.floor(i/W)*C,isB=i=>{if(bl[i]<0)bl[i]=blocked(X(i),Z(i),R)?1:0;return bl[i]===1};
+function losFree(ax,az,bx,bz,R,bf){bf=bf||blocked;const d=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(d/.2));for(let k=1;k<=n;k++){const t=k/n;if(bf(ax+(bx-ax)*t,az+(bz-az)*t,R))return false}return true}
+function findPath(sx,sz,tx,tz,bf,RR){bf=bf||blocked;const R=RR||.36,C=.5,M=16,minX=Math.min(sx,tx)-M,maxX=Math.max(sx,tx)+M,minZ=Math.min(sz,tz)-M,maxZ=Math.max(sz,tz)+M,W=Math.ceil((maxX-minX)/C)+1,H=Math.ceil((maxZ-minZ)/C)+1;
+ if(W*H>90000)return null;const N=W*H,bl=new Int8Array(N).fill(-1),X=i=>minX+(i%W)*C,Z=i=>minZ+Math.floor(i/W)*C,isB=i=>{if(bl[i]<0)bl[i]=bf(X(i),Z(i),R)?1:0;return bl[i]===1};
  const cell=(x,z)=>Math.max(0,Math.min(H-1,Math.round((z-minZ)/C)))*W+Math.max(0,Math.min(W-1,Math.round((x-minX)/C)));
  const st=cell(sx,sz);let gl=cell(tx,tz);bl[st]=0;
  if(isB(gl)){let best=-1,bd=1e9;const gi=gl%W,gj=Math.floor(gl/W);for(let r=1;r<=8&&best<0;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const ii=gi+di,jj=gj+dj;if(ii<0||jj<0||ii>=W||jj>=H)continue;const k=jj*W+ii;if(!isB(k)){const d=di*di+dj*dj;if(d<bd){bd=d;best=k}}}if(best<0)return null;gl=best}
@@ -2343,7 +2382,7 @@ function findPath(sx,sz,tx,tz){const R=.36,C=.5,M=16,minX=Math.min(sx,tx)-M,maxX
   for(const[di,dj,c]of NB){const ii=ki+di,jj=kj+dj;if(ii<0||jj<0||ii>=W||jj>=H)continue;const n=jj*W+ii;if(closed[n]||isB(n))continue;if(di&&dj&&(isB(kj*W+ii)||isB(jj*W+ki)))continue;const ng=g[k]+c;if(ng<g[n]){g[n]=ng;from[n]=k;push(n,ng+h(n))}}}
  if(!found)return null;const pts=[];for(let k=gl;k>=0;k=from[k]){pts.push({x:X(k),z:Z(k)});if(k===st)break}pts.reverse();pts[0]={x:sx,z:sz};
  if(gl===cell(tx,tz))pts[pts.length-1]={x:tx,z:tz};
- const out=[];let a=0;while(a<pts.length-1){let b=pts.length-1;while(b>a+1&&!losFree(pts[a].x,pts[a].z,pts[b].x,pts[b].z,R*.9))b--;out.push(pts[b]);a=b}return out}
+ const out=[];let a=0;while(a<pts.length-1){let b=pts.length-1;while(b>a+1&&!losFree(pts[a].x,pts[a].z,pts[b].x,pts[b].z,R*.9,bf))b--;out.push(pts[b]);a=b}return out}
 function goTo(x,z,p){if(z>30.8&&z<37.4&&!(Math.abs(x-BRX)<2)&&!(Math.abs(x-JTX)<1&&z<35.3))z=player.position.z>34?37.6:30.8;route=[];const P=player.position;let path=null;
  if(!inVeh&&(P.z<33.5)!==(z<33.5)){const a=P.z<33.5?29.4:38.6,b=P.z<33.5?38.6:29.4;path=(findPath(P.x,P.z,BRX,a)||[{x:BRX,z:a}]).concat([{x:BRX,z:b}],findPath(BRX,b,x,z)||[{x,z}])}
  else if(!inVeh&&blocked(x,z,.35)===false&&losFree(P.x,P.z,x,z,.33))path=[{x,z}];else if(!inVeh)path=findPath(P.x,P.z,x,z);
