@@ -1543,14 +1543,29 @@ function polDrive(tx,tz,sp,dt){const g=POLCAR,P=g.position;POL.rp=(POL.rp||0)-dt
  if(!w){POL.stuck=1;return}POL.stuck=0;const dx=w.x-P.x,dz=w.z-P.z,l=Math.hypot(dx,dz),st=Math.min(l,(polRoad(P.z)?sp:Math.min(sp,7))*dt),nx=P.x+dx/l*st,nz=P.z+dz/l*st;
  if(polBlocked(nx,nz,.7)&&!polBlocked(P.x,P.z,.7)){POL.rp=0;POL.stuck=1;return}
  P.x=nx;P.z=nz;g.rotation.y=Math.atan2(dx,dz)}
+function polCop(){if(!POL.cop){const n=person(0,0,0x0d47a1,0x0d47a1);n.visible=false;POL.cop=n}return POL.cop}
+function polFootEnd(){if(POL.cop)POL.cop.visible=false;POL.foot=false;POL.fpath=null}
+function polWalk(tx,tz,sp,dt){const c=POL.cop,P=c.position;POL.frp=(POL.frp||0)-dt;
+ if(POL.frp<=0||!POL.fpath){POL.frp=.7;POL.fpath=findPath(P.x,P.z,tx,tz)||[{x:tx,z:tz}]}
+ let w=POL.fpath[0];while(w&&Math.hypot(w.x-P.x,w.z-P.z)<.4){POL.fpath.shift();w=POL.fpath[0]}if(!w||(Math.hypot(tx-P.x,tz-P.z)<4&&losFree(P.x,P.z,tx,tz,.3)))w={x:tx,z:tz};
+ const dx=w.x-P.x,dz=w.z-P.z,l=Math.hypot(dx,dz),st=Math.min(l,sp*dt),nx=P.x+dx/l*st,nz=P.z+dz/l*st;
+ if(blocked(nx,nz,.3)&&!blocked(P.x,P.z,.3)){POL.frp=0;return}P.x=nx;P.z=nz;c.rotation.y=Math.atan2(dx,dz);POL.ph=(POL.ph||0)+dt*11;swing(c,POL.ph,.6)}
+function polCaught(){const f=POL.fine;POL.on=false;POL.path=null;polFootEnd();if(inVeh)inVeh.sp=0;pay(-Math.min(f,Math.max(0,S.money)),'Saman polis');if(S.money<0)S.money=0;
+ say('👮 <b>Anda ditahan polis.</b> Kesalahan: '+POL.why.join(', ')+'. Saman <b>'+rm(f)+'</b> dibayar.<br>📗 Undang-undang jalan raya: beri laluan kepada pejalan kaki & kenderaan lain, kurangkan laju di kawasan orang ramai.',12);POL.fine=0;POL.why=[];save()}
 function polTick(dt,t){const g=POLCAR;if(!g)return;const blink=Math.floor(t/180)%2;
- if(!POL.on){g.userData.r.visible=g.userData.b.visible=true;const h=g.userData.home;if(Math.hypot(h[0]-g.position.x,h[1]-g.position.z)>.8)polDrive(h[0],h[1],12,dt);else POL.path=null;return}
- g.userData.r.visible=!!blink;g.userData.b.visible=!blink;POL.t+=dt;const tp=inVeh?inVeh.g.position:player.position,dx=tp.x-g.position.x,dz=tp.z-g.position.z,l=Math.hypot(dx,dz);
- if(l>140&&POL.t<1){g.position.set(Math.max(-WX+4,Math.min(WX-4,tp.x-Math.sign(dx||1)*110)),0,ROADZ-1.7);POL.path=null}
- if(l<2.8||(POL.stuck&&l<5)){const f=POL.fine;POL.on=false;POL.path=null;if(inVeh)inVeh.sp=0;pay(-Math.min(f,Math.max(0,S.money)),'Saman polis');if(S.money<0)S.money=0;
-  say('👮 <b>Anda ditahan polis.</b> Kesalahan: '+POL.why.join(', ')+'. Saman <b>'+rm(f)+'</b> dibayar.<br>📗 Undang-undang jalan raya: beri laluan kepada pejalan kaki & kenderaan lain, kurangkan laju di kawasan orang ramai.',12);POL.fine=0;POL.why=[];save();return}
- if(POL.t>25||(l>70&&POL.t>8)){const f=Math.round(POL.fine*1.5);S.saman=(S.saman||0)+f;POL.on=false;POL.path=null;POL.fine=0;POL.why=[];toast('🚓 Polis kehilangan jejak');say('📮 Polis hilang jejak — tetapi nombor plat anda dicatat. <b>Saman '+rm(f)+'</b> (+50%) akan dipotong esok pagi, atau bayar di Balai Polis.',10);save();return}
- polDrive(tp.x,tp.z,Math.min(17,6+POL.t*1.5),dt)}
+ if(!POL.on){if(POL.foot){const c=POL.cop.position;if(Math.hypot(c.x-g.position.x,c.z-g.position.z)<1.6)polFootEnd();else{polWalk(g.position.x,g.position.z,5,dt);return}}
+  g.userData.r.visible=g.userData.b.visible=true;const h=g.userData.home;if(Math.hypot(h[0]-g.position.x,h[1]-g.position.z)>.8)polDrive(h[0],h[1],12,dt);else POL.path=null;return}
+ g.userData.r.visible=!!blink;g.userData.b.visible=!blink;POL.t+=dt;const tp=inVeh?inVeh.g.position:player.position,dx=tp.x-g.position.x,dz=tp.z-g.position.z,lc=Math.hypot(dx,dz);
+ if(lc>140&&POL.t<1){g.position.set(Math.max(-WX+4,Math.min(WX-4,tp.x-Math.sign(dx||1)*110)),0,ROADZ-1.7);POL.path=null}
+ /* polis turun & kejar berjalan kaki bila pemain berjalan kaki */
+ if(!POL.foot&&!inVeh&&(POL.stuck||(lc<12&&!polRoad(tp.z)))){const c=polCop();c.position.set(g.position.x+1.4,0,g.position.z);c.visible=true;POL.foot=true;POL.fpath=null;POL.ft=POL.t;toast('👮 Polis turun & kejar anda berjalan kaki!')}
+ if(POL.foot){const c=POL.cop.position;
+  if(inVeh){if(Math.hypot(c.x-g.position.x,c.z-g.position.z)<1.6){polFootEnd();toast('👮 Polis kembali ke kereta')}else polWalk(g.position.x,g.position.z,5.2,dt)}
+  else{const lf=Math.hypot(tp.x-c.x,tp.z-c.z);if(lf<1.3){polCaught();return}polWalk(tp.x,tp.z,5,dt)}}
+ const l=POL.foot?Math.hypot(tp.x-POL.cop.position.x,tp.z-POL.cop.position.z):lc;
+ if(!POL.foot&&(lc<2.8||(POL.stuck&&lc<5))){polCaught();return}
+ if((POL.foot?POL.t-POL.ft>20:POL.t>25)||(l>70&&POL.t>8)){const f=Math.round(POL.fine*1.5);S.saman=(S.saman||0)+f;POL.on=false;POL.path=null;POL.fine=0;POL.why=[];toast('🚓 Polis kehilangan jejak');say('📮 Polis hilang jejak — tetapi nombor plat anda dicatat. <b>Saman '+rm(f)+'</b> (+50%) akan dipotong esok pagi, atau bayar di Balai Polis.',10);save();return}
+ if(!POL.foot)polDrive(tp.x,tp.z,Math.min(17,6+POL.t*1.5),dt)}
 function npcHit(v){const sp=Math.abs(v.sp);if(sp<3)return;const g=v.g.position;
  for(const w of VILL){if(!w.n.visible||w.down>0)continue;const dx=w.n.position.x-g.x,dz=w.n.position.z-g.z;if(dx*dx+dz*dz<(v.r+.55)**2){w.down=5;w.n.rotation.x=-Math.PI/2;const l=Math.hypot(dx,dz)||1;w.n.position.x+=dx/l*1.2;w.n.position.z+=dz/l*1.2;v.sp*=.3;toast('🤕 Aduh! Anda terlanggar orang kampung');crime('Langgar pejalan kaki',50)}}
  for(const c of TRAF){if(c.hitT>0)continue;const gx=c.g.position.x,gz=c.g.position.z;if(Math.abs(g.x-gx)<(c.car?2.1:1.2)+v.r+.35&&Math.abs(g.z-gz)<(c.car?1.1:.55)+v.r+.35){c.hitT=4;c.sp=0;crime('Langgar kenderaan orang',30)}}}
@@ -1856,9 +1871,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=79;
+const GAME_VER=80;
 const NEWS=[
-  [79,'🚓','Polis ikut jalan raya','Kereta polis kini <b>ikut jalan raya</b> dan <b>tidak boleh menembusi</b> bangunan, ladang atau sungai — ia guna jambatan untuk menyeberang. Di luar jalan raya polis bergerak lebih perlahan.'],
+  [80,'🚓','Polis lebih realistik','Kereta polis kini <b>ikut jalan raya</b> dan <b>tidak boleh menembusi</b> bangunan, ladang atau sungai — ia guna jambatan untuk menyeberang. Kalau anda turun dan lari berjalan kaki, <b>polis turun & kejar berjalan kaki</b> juga. Larilah (butang LARI) — polis lebih laju daripada berjalan biasa!'],
   [78,'🏆','Senarai lebih kemas','<b>Pencapaian</b> yang sudah dituntut kini disembunyikan — yang boleh dituntut dipaparkan di atas. <b>Destinasi</b> hanya tunjuk tanah milik anda, dinamakan ikut apa yang anda usahakan (cth 🌴 Ladang Sawit · Lot U1).'],
   [77,'🎉','Musim & perayaan sebenar','Game kini ikut <b>tarikh sebenar</b> untuk perayaan — Tahun Baru Cina, Hari Raya, Deepavali, Krismas & Merdeka. Seminggu sebelum perayaan, <b>harga barang berkaitan naik</b> dan pesanan harian bertema perayaan. Musim <b>tengkujuh</b> (Nov–Mac) bawa lebih banyak hujan. Ketuk lencana perayaan di bar atas untuk ilmu & info.'],
   [76,'🟤','Kesihatan tanah','Setiap batas kini ada <b>kesuburan tanah</b>. Sayur berbuah guna banyak nutrien, dan tanam sayur sama berturut-turut buat hasil jatuh & ulat mudah datang. Amalkan <b>giliran tanaman</b>, tanam <b>kacang panjang</b> (tambah nitrogen), tabur <b>baja kompos</b> (RM5), atau biar tanah berehat. Tanah subur = hasil <b>+10%</b>!'],
