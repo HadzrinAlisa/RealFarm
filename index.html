@@ -140,6 +140,13 @@ body.bnr #task,body.bnr #navB,body.pnl #task{display:none}
 .bigtxt{font-size:22px;font-weight:700;text-align:center;margin:16px 0!important}
 .bite{animation:shake .15s infinite}@keyframes shake{50%{transform:translateX(4px)}}
 @media (max-width:480px){#stat{font-size:14px;padding:3px 10px;gap:0 10px}#task{padding:4px 10px 5px;font-size:13px}#task .lbl{font-size:10.5px}#task b{font-size:14.5px}#task small{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#tray:not(.grid):not(.bar) button{font-size:14px;min-height:38px;padding:3px 9px}}
+@media (max-width:480px){
+#stat{font-size:13px;padding:3px 9px;gap:0 8px;line-height:1.25}#stat .gno,#stat .gok{font-size:12px;padding:0 5px}
+#task{padding:3px 10px;font-size:13px;opacity:.92}#task .lbl{display:none}#task small{display:none}#task.open small{display:block}#task b::after{content:' \25BE';opacity:.7}#task.open b::after{content:' \25B4'}
+#menu{gap:5px!important}#menu button{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;font-size:19px!important;opacity:.85}#bMore{font-size:22px!important}
+#cap{font-size:13px;padding:5px 10px;max-width:62vw;opacity:.93}#cap .ch{display:none}
+#left{max-width:calc(100vw - 175px)}
+}
 </style>
 </head>
 <body>
@@ -1430,7 +1437,7 @@ function tutCheck(){if(!tutOn())return;const id=TUT[S.tut].id;
  if(id==='projek'&&S.ents.length)tutEvent('projek');else if(id==='siap'&&S.ents.some(E=>E.st==='on'))tutEvent('siap');
  else if(id==='kerja'&&S.ents.some(E=>E.st==='on'&&(E.t==='kebun'?E.beds.some(b=>b.st==='tanam'):stockN(E)>0&&E.fed)))tutEvent('kerja');
  else if(id==='basikal'&&S.veh.moto.own)tutEvent('basikal')}
-$('#task').addEventListener('click',()=>{if(build||setup)return;if(tutOn()){const T=TUT[S.tut];if(T.act&&!S.ents.length){T.act();return}tutShow()}else if(nav)say('🧭 Menuju <b>'+nav.n+'</b>.',3)});
+$('#task').addEventListener('click',()=>{if(build||setup)return;$('#task').classList.toggle('open');if(tutOn()){const T=TUT[S.tut];if(T.act&&!S.ents.length){T.act();return}tutShow()}else if(nav)say('🧭 Menuju <b>'+nav.n+'</b>.',3)});
 $('#bNav').addEventListener('click',()=>{if(build||setup)return;trayMode=trayMode==='nav'?'':'nav';lastChips=null});
 $('#navX').addEventListener('click',()=>setNav(null));
 function navTick(){if(!nav)return;const p=inVeh?inVeh.g.position:player.position,dx=nav.x-p.x,dz=nav.z-p.z,d=Math.hypot(dx,dz);
@@ -1873,8 +1880,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=83;
+const GAME_VER=84;
 const NEWS=[
+  [84,'🧹','Skrin lebih lapang','Panel dan butang dikecilkan supaya tak menutup pemandangan. Kad tugas kini satu baris — ketuk untuk lihat penerangan. Butang Info, Alih & Batal projek disorok di bawah <b>⋯ Lagi</b>.'],
   [83,'👀','Pandangan lebih luas','Kamera kini lebih jauh supaya nampak lebih banyak ladang, dan panel di skrin (status, tugas, butang) dikecilkan di telefon supaya tak menutup permainan. Anda masih boleh zum dengan cubit dua jari.'],
   [81,'📦','Lori & stor lebih besar','Di <b>Kedai Pertanian</b>, besarkan <b>lori Pemandu Lori</b> sebanyak <b>+500 unit</b> setiap kali (sehingga 5000 unit). <b>Stor Rumah</b> pun boleh dibesarkan lagi — sehingga <b>8000 unit</b> (ikut tahap).'],
   [80,'🚓','Polis lebih realistik','Kereta polis kini <b>ikut jalan raya</b> dan <b>tidak boleh menembusi</b> bangunan, ladang atau sungai — ia guna jambatan untuk menyeberang. Kalau anda turun dan lari berjalan kaki, <b>polis turun & kejar berjalan kaki</b> juga. Larilah (butang LARI) — polis lebih laju daripada berjalan biasa!'],
@@ -2415,7 +2423,7 @@ function use(){if(modalOn||setup||busy)return;const n=nearest();if(!inVeh&&nearV
 $('#bUse').addEventListener('click',use);
 $('#bRun').addEventListener('click',()=>{run=!run;$('#bRun').classList.toggle('on',run)});
 let bVehAlih=null,bigNaik=false;$('#bVeh').addEventListener('click',()=>{if(bVehAlih!==null&&!inVeh){const id=bVehAlih;if(!modalOn&&!busy)parkMoveStart(id);return}toggleVeh()});
-let chipList=[],lastChips=null,chipLock=0;
+let chipList=[],lastChips=null,chipLock=0,trayMore=false;
 $('#tray').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b||b.disabled||busy)return;const c=chipList[+b.dataset.c];if(c&&!(c.dis&&b.tagName!=='BUTTON')){const q=ev.target.closest('[data-q]');if(c.card&&!q)return;if(performance.now()<chipLock)return;chipLock=performance.now()+(q?120:280);c.go(q?+q.dataset.q:undefined);lastChips=null;try{hud()}catch(e){}}});
 document.querySelectorAll('#dpad button').forEach(b=>{const d=b.dataset.d;
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}dirs[d]=1;b.classList.add('down')});
@@ -2533,7 +2541,9 @@ function hud(){const n=nearest();
  bigNaik=false;{const nv0=!inVeh&&!busy&&nearVeh();if(nv0&&(!n||n.parkSpot)){bigNaik=true;u=nv0.id==='moto'?['🚲','NAIK BASIKAL']:nv0.id==='motor'?['🛵','NAIK MOTOSIKAL']:['🛻','NAIK PICKUP']}}
  const key=(inVeh?'v':'')+(busy?'busy':'')+(u?u.join():'none');
  if(key!==lastUse){lastUse=key;const b=$('#bUse');b.classList.toggle('hide',!!inVeh&&!u);b.querySelector('.ic').textContent=busy?'⏳':u?u[0]:'✋';$('#useL').textContent=busy?'Sedang buat…':u?u[1]:'GUNA';b.style.opacity=u&&!busy?1:.6}
- chipList=build?buildChips():trayMode==='nav'?navChips():(!n||inVeh||busy||!n.chips)?[]:n.chips();const ck=(build?build.mode+build.sel:'')+trayMode+chipList.map(c=>c.l+(c.dis?1:0)+(c.on?1:0)+(c.card?c.card.own:'')+(c.head||'')).join('|');
+ chipList=build?buildChips():trayMode==='nav'?navChips():(!n||inVeh||busy||!n.chips)?[]:n.chips();
+ if(!build&&trayMode!=='nav'&&chipList.length&&!chipList.some(c=>c.card||c.head)){const sec=c=>/^(ℹ️|↔️|🗑️|🔒|🏞️)/.test(c.l),hid=chipList.filter(sec);if(hid.length){chipList=trayMore?chipList.concat([{l:'▲ Tutup',go:()=>{trayMore=false}}]):chipList.filter(c=>!sec(c)).concat([{l:'⋯ Lagi',go:()=>{trayMore=true}}])}}else if(!chipList.length)trayMore=false;
+ const ck=(build?build.mode+build.sel:'')+trayMode+chipList.map(c=>c.l+(c.dis?1:0)+(c.on?1:0)+(c.card?c.card.own:'')+(c.head||'')).join('|');
  if(ck!==lastChips){lastChips=ck;const grid=chipList.some(c=>c.card);$('#tray').classList.toggle('grid',grid||trayMode==='nav');$('#left').classList.toggle('wide',grid||trayMode==='nav');$('#tray').classList.toggle('bar',!!build);document.body.classList.toggle('pnl',grid||trayMode==='nav');$('#left').classList.toggle('build',!!build);
   $('#tray').innerHTML=chipList.map((c,i)=>{if(c.head)return'<div class="hd"><span>'+c.head+'</span><button data-c="'+i+'">'+c.l+'</button></div>';
    if(c.card){const d=c.card;return'<div role="button" tabindex="0" data-c="'+i+'" class="sc'+(d.lock?' lock':'')+'"><span class="t">'+d.ic+' '+d.n+'</span>'+
