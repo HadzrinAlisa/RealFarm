@@ -74,7 +74,7 @@ button:disabled{opacity:.45;cursor:default}
 #left{position:fixed;left:10px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:calc(100vw - 150px);pointer-events:none;z-index:4}
 #left.veh{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 210px)}
 #cap{padding:8px 12px;font-size:14.5px;line-height:1.35;max-width:430px;pointer-events:auto;background:rgba(16,44,74,.93);border-color:rgba(125,190,255,.6)}#cap b{color:#9fd3ff}
-#cap .ch{font-size:11.5px;letter-spacing:.6px;color:#9fd3ff;font-weight:700;margin-bottom:2px}
+#cap{position:relative;padding-right:34px!important}#cap .capX{position:absolute;top:4px;right:4px;width:26px;height:26px;min-width:26px;min-height:26px;padding:0;border-radius:50%;font-size:13px;line-height:1;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;display:flex;align-items:center;justify-content:center}#cap .ch{font-size:11.5px;letter-spacing:.6px;color:#9fd3ff;font-weight:700;margin-bottom:2px}
 #cap .pb{height:7px;border-radius:4px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden;width:180px;max-width:100%}#cap .pb i{display:block;height:100%;width:0;background:var(--acc)}
 #tray{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
 #left.wide{max-width:calc(100vw - 20px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 128px);z-index:6}
@@ -1036,7 +1036,7 @@ function dayEnt(E){const T=TYPES[E.t];if(E.st!=='on')return;const wk=false,hp=fa
 
 /* ================= KAPSYEN + KERJA (tanpa pop-up) ================= */
 let capT=0,busy=null;
-function say(html,sec=8,hd){if(inVeh)sec=Math.min(sec,5);const c=$('#cap');c.innerHTML='<div class="ch">'+(hd||'📗 SOP & INFO')+'</div>'+html;c.classList.remove('hide');capT=sec}
+function say(html,sec=8,hd){if(inVeh)sec=Math.min(sec,5);const c=$('#cap');c.innerHTML='<button class="capX" aria-label="Tutup">✕</button><div class="ch">'+(hd||'📗 SOP & INFO')+'</div>'+html;c.classList.remove('hide');capT=sec}
 // alat di tangan
 const toolG=new THREE.Group();toolG.position.set(.42,1.05,.12);player.add(toolG);const TOOLS={};
 {const t=n=>{const g=new THREE.Group();g.visible=false;toolG.add(g);TOOLS[n]=g;return g};
@@ -1930,7 +1930,7 @@ let fullT=0;function fullWarn(){const now=performance.now();if(now<fullT)return;
 
 /* ================= MODAL (menu sahaja) ================= */
 let modalOn=false;
-function modal(h,noClose){$('#box').innerHTML=(noClose?'':'<button class="close" data-a="close" aria-label="Tutup">✕</button>')+h;$('#modal').classList.add('on');modalOn=true;clearInput()}
+function modal(h,noClose){$('#box').innerHTML=(noClose===true?'':'<button class="close" data-a="'+(typeof noClose==='string'?noClose:'close')+'" aria-label="Tutup">✕</button>')+h;$('#modal').classList.add('on');modalOn=true;clearInput()}
 function closeModal(){$('#modal').classList.remove('on');modalOn=false;fishS=null;refreshAll();lastChips=null}
 const A={};
 A.seedGo=(i,k,c,all)=>{closeModal();const E=S.ents[+i];if(!E)return;if(c==='_'){sow(+i,+k,null);return}E.last=c;if(all==='1')kebunAll(+i,'all',c);else sow(+i,+k,c)};
@@ -1939,7 +1939,8 @@ A.sgSave=(i,h)=>{const d=S.decor[+i];if(!d)return;let t=($('#sgTxt').value||'').
  const G=DEC[+i]&&DEC[+i].g;if(G&&G.userData.sign){const m=G.userData.sign;if(m.material.map)m.material.map.dispose();m.material=lamb(signT(signTxt(d.t,d),d.col,'#fff'))}
  save();closeModal();gainXP(1);say('✏️ Tulisan '+DECOR[d.t].n.toLowerCase()+' ditukar kepada <b>“'+signTxt(d.t,d).replace(/</g,'&lt;')+'”</b>.',6)};
 
-$('#box').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;const[f,...args]=b.dataset.a.split(':');if(VISIT&&!/^(close|visitEnd|gmGiftVisit|gmSendVisit|gmPanel|mGo|fbSend|gfx)$/.test(f)){toast('🚫 Anda hanya melawat — tak boleh ubah ladang ini');return}if(f==='close')closeModal();else if(A[f])A[f](...args)});
+$('#box').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;const[f,...args]=b.dataset.a.split(':');if(VISIT&&!/^(close|instOk|first|visitEnd|gmGiftVisit|gmSendVisit|gmPanel|mGo|fbSend|gfx)$/.test(f)){toast('🚫 Anda hanya melawat — tak boleh ubah ladang ini');return}if(f==='close')closeModal();else if(A[f])A[f](...args)});
+$('#cap').addEventListener('click',ev=>{if(ev.target.closest('.capX')){ev.stopPropagation();$('#cap').classList.add('hide');capT=0}});
 $('#modal').addEventListener('click',ev=>{if(ev.target.id==='modal'&&!fishS&&$('#box [data-a=close]'))closeModal()});
 const bar=v=>'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div>';
 A.fire=i=>{const E=S.ents[i],n=E.worker||0;if(!n)return;if(E.owed){const sh=Math.round(E.owed/n*10)/10;pay(-sh,'Gaji akhir pekerja '+TYPES[E.t].n);E.owed=Math.max(0,E.owed-sh)}E.worker=n-1;if(!E.worker)E.owed=0;refreshEnt(+i);closeModal();save();say('👋 1 pekerja diberhentikan. Tinggal <b>'+E.worker+'</b> pekerja di '+TYPES[E.t].n+'.')};
@@ -2046,7 +2047,7 @@ const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+
 function dailyCheck(){const k=todayKey();if(S.lastLogin===k)return;const y=new Date(Date.now()-864e5),yk=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();
  S.streak=S.lastLogin===yk?(S.streak||0)+1:1;S.lastLogin=k;const d=(S.streak-1)%7,amt=DAILY[d];
  const show=()=>{if(modalOn){setTimeout(show,1500);return}SFX.level();
-  modal('<h2>🎁 Hadiah Harian</h2><p>Log masuk berturut-turut: <b>'+S.streak+' hari</b> 🔥</p><div style="display:flex;gap:5px;flex-wrap:wrap;margin:10px 0">'+DAILY.map((v,i)=>'<div style="flex:1;min-width:38px;text-align:center;padding:8px 2px;border-radius:10px;border:2px solid '+(i===d?'#ffd23f':'rgba(255,255,255,.2)')+';background:'+(i<d?'rgba(61,220,132,.2)':i===d?'rgba(255,210,63,.2)':'transparent')+'"><small>Hari '+(i+1)+'</small><br><b>'+(i===6?'🎉':'💰')+'</b><br><small>RM'+v+'</small></div>').join('')+'</div><p style="text-align:center;font-size:18px">Hadiah hari ini: <b class="price">'+rm(amt)+'</b>'+(d===6?' + 5 paket benih cili!':'')+'</p><p><button class="pri bigbtn" data-a="dailyGet:'+amt+'">🎁 Tuntut</button></p><p style="text-align:center"><small>Datang esok untuk hadiah lebih besar. Terlepas sehari = mula semula.</small></p>',true)};
+  modal('<h2>🎁 Hadiah Harian</h2><p>Log masuk berturut-turut: <b>'+S.streak+' hari</b> 🔥</p><div style="display:flex;gap:5px;flex-wrap:wrap;margin:10px 0">'+DAILY.map((v,i)=>'<div style="flex:1;min-width:38px;text-align:center;padding:8px 2px;border-radius:10px;border:2px solid '+(i===d?'#ffd23f':'rgba(255,255,255,.2)')+';background:'+(i<d?'rgba(61,220,132,.2)':i===d?'rgba(255,210,63,.2)':'transparent')+'"><small>Hari '+(i+1)+'</small><br><b>'+(i===6?'🎉':'💰')+'</b><br><small>RM'+v+'</small></div>').join('')+'</div><p style="text-align:center;font-size:18px">Hadiah hari ini: <b class="price">'+rm(amt)+'</b>'+(d===6?' + 5 paket benih cili!':'')+'</p><p><button class="pri bigbtn" data-a="dailyGet:'+amt+'">🎁 Tuntut</button></p><p style="text-align:center"><small>Datang esok untuk hadiah lebih besar. Terlepas sehari = mula semula.</small></p>','dailyGet:'+amt)};
  setTimeout(show,2500);save();achCheck()}
 A.dailyGet=v=>{closeModal();pay(+v,'Hadiah harian');if((S.streak-1)%7===6)put(S.inv,'benih_cili',5);save()};
 A.musT=()=>{S.noMusic=!S.noMusic;save();closeModal();toast(S.noMusic?'🎵 Muzik ditutup':'🎵 Muzik dibuka')};
@@ -2124,8 +2125,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=91;
+const GAME_VER=92;
 const NEWS=[
+  [92,'✖️','Butang tutup di setiap kotak','Setiap kotak dan pop-up kini ada butang <b>✕</b> untuk tutup — termasuk kotak biru SOP & Info, Hadiah Harian (✕ terus tuntut hadiah) dan skrin pasang app.'],
   [90,'✨','Ikon lebih licin','Garis luar ikon dinipiskan dan dilembutkan, dengan bayang halus — ikon nampak lebih licin dan kemas. Ikon kini tersusun tepat di tengah setiap butang.'],
   [89,'🎨','Ikon baharu','Emoji di butang, menu dan mesej kini diganti dengan <b>ikon kartun berwarna</b> yang dilukis khas untuk RealFarm — lebih kemas dan sama rupa di semua telefon.'],
   [88,'🔧','Pembaikan butang','Senarai butang yang panjang (contoh di kedai) kini boleh ditatal dan tak lagi terpotong. Butang kunci "Besarkan ke Tahap…" yang belum boleh ditekan dibuang supaya skrin lebih lapang.'],
@@ -2444,13 +2446,13 @@ function installGuide(after){if(after!==undefined)instAfter=after;igP=null;
  const card=(k,ic,t)=>'<button data-a="igPick:'+k+'" class="igc'+((k==='ios')===isIOS?' me':'')+'"><span style="font-size:40px">'+ic+'</span><b>'+t+'</b><small>'+((k==='ios')===isIOS?'telefon anda':'&nbsp;')+'</small></button>';
  modal('<h2>📲 Jadikan RealFarm App di telefon</h2>'+(isApp()?'<div class="card"><h4>✅ Anda sudah main dari App</h4><small>Progress disimpan automatik dalam telefon ini.</small></div>':'<p>Pasang dahulu supaya game dibuka penuh skrin seperti app dan <b>progress anda kekal</b>. Pilih telefon anda:</p>')+
   '<div style="display:flex;gap:10px;margin:10px 0">'+card('ios','🍎','iPhone / iPad')+card('andr','🤖','Android')+'</div>'+(isApp()||instSeen()?gCard():'')+
-  '<p style="display:flex;gap:8px;flex-wrap:wrap">'+((S.ents.length||S.day>1)?'<button data-a="backup">💾 Salin kod sandaran</button>':'')+'<button data-a="instOk">'+(isApp()?'▶ Teruskan':'Langkau, main dahulu')+'</button></p>',true)}
+  '<p style="display:flex;gap:8px;flex-wrap:wrap">'+((S.ents.length||S.day>1)?'<button data-a="backup">💾 Salin kod sandaran</button>':'')+'<button data-a="instOk">'+(isApp()?'▶ Teruskan':'Langkau, main dahulu')+'</button></p>','instOk')}
 function igShow(){const L=IG[igP],st=L[igK],last=igK===L.length-1,has=S.ents.length||S.day>1;
  modal('<h2>'+(igP==='ios'?'🍎 iPhone':'🤖 Android')+' · Langkah '+(igK+1)+'/'+L.length+'</h2><div class="igdots">'+L.map((_,k)=>'<i class="'+(k===igK?'on':'')+'"></i>').join('')+'</div>'+
   '<h3 style="margin:6px 0">'+st[0]+'</h3>'+st[2]+'<p>'+st[1]+'</p>'+
   (last?gCard()+'<div class="card"><h4>💾 Supaya progress tidak hilang</h4><small>• Game simpan automatik setiap tindakan.<br>• Jangan padam "Website Data / Clear cache".<br>• Simpan <b>kod sandaran</b> (❓ → 💾) di WhatsApp/Notes — boleh pulihkan jika tukar telefon.'+(has?'<br>• Anda sudah ada progress di sini: <b>salin kod sandaran dahulu</b>, kemudian dalam App tekan ❓ → ♻️ Pulihkan.':'')+'</small></div>':'')+
   '<p style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="igNav:-1">‹ '+(igK?'Kembali':'Pilih telefon')+'</button>'+(last?(has?'<button data-a="backup">💾 Kod sandaran</button>':'')+'<button class="pri" data-a="instOk">✅ Siap</button>':'<button class="pri" data-a="igNav:1">Seterusnya ›</button>')+
-  (igP==='andr'&&instEv&&!last?'<button data-a="instNow">📲 Pasang terus</button>':'')+'</p>',true)}
+  (igP==='andr'&&instEv&&!last?'<button data-a="instNow">📲 Pasang terus</button>':'')+'</p>','instOk')}
 A.igPick=k=>{igP=k;igK=0;igShow()};
 A.igNav=d=>{d=+d;if(igK+d<0){installGuide();return}igK=Math.min(IG[igP].length-1,igK+d);igShow()};
 A.instOk=()=>{try{localStorage.setItem('rf_inst','1')}catch(e){}closeModal();const f=instAfter;instAfter=null;if(f)setTimeout(f,200)};
@@ -2571,7 +2573,7 @@ function setupConfirm(){if(!setup.ok)return;
  say('📍 Tapak <b>'+T.n+'</b> ditanda. Anda berjalan ke tapak — tekan <b>GUNA</b> untuk setiap langkah persediaan.',10)}
 A.parkMove=id=>{closeModal();parkMoveStart(id)};
 A.parkReset=id=>{closeModal();const p=PARK0[id];parkPlace(id,p[0],p[1],p[2],true);toast('↩️ Tempat letak dipulangkan ke tempat asal')};
-function intro(){modal('<p style="text-align:center;font-size:34px;font-weight:700;color:#ffd23f;margin:0 0 4px;letter-spacing:.5px">🌾 RealFarm</p><p style="text-align:center;opacity:.85;margin:0 0 10px">Simulasi ladang Malaysia — belajar bertani cara sebenar</p><h2>Selamat pulang ke kampung! 🏡</h2><p>Selepas bertahun bekerja di bandar, anda pulang ke rumah pusaka arwah atuk. Tanah di sekelilingnya sudah lama terbiar dan bersemak, dan sungai di depan rumah masih jernih.</p><p>Tugas anda: <b>hidupkan semula tanah ini</b> — mula kecil, belajar cara yang betul, kemudian kembangkan sehingga anda jadi <b>pengurus ladang</b>.</p><p>Tutorial akan bimbing anda langkah demi langkah. Tekan <b>kotak tugas 📖</b> di atas bila-bila masa untuk ulang petunjuk, dan 🧭 untuk navigasi.</p><p style="margin-top:12px"><button class="pri bigbtn" data-a="first">▶ Mula tutorial</button></p>',true)}
+function intro(){modal('<p style="text-align:center;font-size:34px;font-weight:700;color:#ffd23f;margin:0 0 4px;letter-spacing:.5px">🌾 RealFarm</p><p style="text-align:center;opacity:.85;margin:0 0 10px">Simulasi ladang Malaysia — belajar bertani cara sebenar</p><h2>Selamat pulang ke kampung! 🏡</h2><p>Selepas bertahun bekerja di bandar, anda pulang ke rumah pusaka arwah atuk. Tanah di sekelilingnya sudah lama terbiar dan bersemak, dan sungai di depan rumah masih jernih.</p><p>Tugas anda: <b>hidupkan semula tanah ini</b> — mula kecil, belajar cara yang betul, kemudian kembangkan sehingga anda jadi <b>pengurus ladang</b>.</p><p>Tutorial akan bimbing anda langkah demi langkah. Tekan <b>kotak tugas 📖</b> di atas bila-bila masa untuk ulang petunjuk, dan 🧭 untuk navigasi.</p><p style="margin-top:12px"><button class="pri bigbtn" data-a="first">▶ Mula tutorial</button></p>','first')}
 A.first=()=>{closeModal();S.tut=0;tutShow()};
 
 /* ================= HARI BARU ================= */
