@@ -149,6 +149,7 @@ body.bnr #task,body.bnr #navB,body.pnl #task{display:none}
 }
 </style>
 <style id="eiCss">
+#menu button,#bRun,#bClean,#bVeh,#bUse{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:visible}#menu button .ei{flex:none}button .ei,.sc .ei{max-width:100%;max-height:100%;flex:none}#bRun{line-height:1.05}#bUse .ic{display:flex;align-items:center;justify-content:center;line-height:1}.mgrid button span{display:flex;align-items:center;justify-content:center;height:36px}
 #menu button .ei{width:27px;height:27px;vertical-align:middle}#menu{opacity:1}#menu button{opacity:1!important}#bRun .ei{width:20px;height:20px}#bUse .ic .ei{width:34px;height:34px}.mgrid button span .ei{width:34px;height:34px}#stat .ei{width:1.15em;height:1.15em}
 .ei{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.24em;background:center/contain no-repeat;font-style:normal;filter:drop-shadow(0 1px 1px rgba(0,0,0,.28))}
 .ei0{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='geometricPrecision'><g stroke='%235a3a1e' stroke-opacity='.8' stroke-width='1.1' stroke-linejoin='round' stroke-linecap='round'><path d='M4 27 Q16 22 28 27 V29 H4Z' fill='%238a5a2b'/><path d='M16 25 V14' fill='none' stroke-width='2.2'/><path d='M16 16 Q7 16 6 8 Q14 7 16 16Z' fill='%236cc04a'/><path d='M16 14 Q20 5 27 6 Q27 14 16 14Z' fill='%238bd45e'/></g></svg>")}
@@ -2123,9 +2124,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=90;
+const GAME_VER=91;
 const NEWS=[
-  [90,'✨','Ikon lebih licin','Garis luar ikon dinipiskan dan dilembutkan, dengan bayang halus — ikon nampak lebih licin dan kemas.'],
+  [90,'✨','Ikon lebih licin','Garis luar ikon dinipiskan dan dilembutkan, dengan bayang halus — ikon nampak lebih licin dan kemas. Ikon kini tersusun tepat di tengah setiap butang.'],
   [89,'🎨','Ikon baharu','Emoji di butang, menu dan mesej kini diganti dengan <b>ikon kartun berwarna</b> yang dilukis khas untuk RealFarm — lebih kemas dan sama rupa di semua telefon.'],
   [88,'🔧','Pembaikan butang','Senarai butang yang panjang (contoh di kedai) kini boleh ditatal dan tak lagi terpotong. Butang kunci "Besarkan ke Tahap…" yang belum boleh ditekan dibuang supaya skrin lebih lapang.'],
   [87,'📱','Susunan skrin lebih kemas','Susunan butang dan panel yang lebih kemas kini digunakan pada semua saiz skrin telefon (termasuk bila Safari dizum keluar atau telefon dimiringkan), supaya butang tak bertindih.'],
