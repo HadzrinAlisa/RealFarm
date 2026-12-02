@@ -139,6 +139,7 @@ body.bnr #task,body.bnr #navB,body.pnl #task{display:none}
 .bigbtn{width:100%;min-height:60px;font-size:19px;font-weight:700}
 .bigtxt{font-size:22px;font-weight:700;text-align:center;margin:16px 0!important}
 .bite{animation:shake .15s infinite}@keyframes shake{50%{transform:translateX(4px)}}
+@media (max-width:480px){#stat{font-size:14px;padding:3px 10px;gap:0 10px}#task{padding:4px 10px 5px;font-size:13px}#task .lbl{font-size:10.5px}#task b{font-size:14.5px}#task small{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#tray:not(.grid):not(.bar) button{font-size:14px;min-height:38px;padding:3px 9px}}
 </style>
 </head>
 <body>
@@ -1872,8 +1873,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=81;
+const GAME_VER=83;
 const NEWS=[
+  [83,'👀','Pandangan lebih luas','Kamera kini lebih jauh supaya nampak lebih banyak ladang, dan panel di skrin (status, tugas, butang) dikecilkan di telefon supaya tak menutup permainan. Anda masih boleh zum dengan cubit dua jari.'],
   [81,'📦','Lori & stor lebih besar','Di <b>Kedai Pertanian</b>, besarkan <b>lori Pemandu Lori</b> sebanyak <b>+500 unit</b> setiap kali (sehingga 5000 unit). <b>Stor Rumah</b> pun boleh dibesarkan lagi — sehingga <b>8000 unit</b> (ikut tahap).'],
   [80,'🚓','Polis lebih realistik','Kereta polis kini <b>ikut jalan raya</b> dan <b>tidak boleh menembusi</b> bangunan, ladang atau sungai — ia guna jambatan untuk menyeberang. Kalau anda turun dan lari berjalan kaki, <b>polis turun & kejar berjalan kaki</b> juga. Larilah (butang LARI) — polis lebih laju daripada berjalan biasa!'],
   [78,'🏆','Senarai lebih kemas','<b>Pencapaian</b> yang sudah dituntut kini disembunyikan — yang boleh dituntut dipaparkan di atas. <b>Destinasi</b> hanya tunjuk tanah milik anda, dinamakan ikut apa yang anda usahakan (cth 🌴 Ladang Sawit · Lot U1).'],
@@ -2590,7 +2592,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;qTick(t);
  const p=build?{x:build.x,y:0,z:build.z}:setup?{x:setup.x,y:0,z:setup.z}:player.position;
  if(inVeh){const v=inVeh,f=vf(v.h),g=v.g.position,mo=v.kind==='moto',sp=Math.abs(v.sp||0),back=(mo?9:13)*Math.min(1.6,Math.max(.8,zoom))+sp*.3,up=(mo?5.5:7.5)+sp*.12,ahead=9+sp*.4;
   want.set(g.x-f.x*back,up,g.z-f.z*back);wantL.set(g.x+f.x*ahead,.8,g.z+f.z*ahead);camPos.lerp(want,Math.min(1,dt*6));look.lerp(wantL,Math.min(1,dt*10))}
- else{const d=24*zoom;want.set(p.x+Math.sin(yaw)*Math.cos(pitch)*d,.8+Math.sin(pitch)*d,p.z+Math.cos(yaw)*Math.cos(pitch)*d);wantL.set(p.x,.9,p.z);
+ else{const d=24*zoom*1.25;want.set(p.x+Math.sin(yaw)*Math.cos(pitch)*d,.8+Math.sin(pitch)*d,p.z+Math.cos(yaw)*Math.cos(pitch)*d);wantL.set(p.x,.9,p.z);
   camPos.lerp(want,Math.min(1,dt*7));look.lerp(wantL,Math.min(1,dt*10))}
  cam.position.copy(camPos);cam.lookAt(look);
  lighting();waterT.offset.x+=dt*.02;marker.rotation.z+=dt*2;siti.userData.body.rotation.z=Math.sin(t/700)*.05;
