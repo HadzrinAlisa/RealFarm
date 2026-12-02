@@ -20,7 +20,7 @@ Simulator ladang/ternakan pendidikan bertema kampung Malaysia. Satu fail `index.
 - Wang ujian RM100,000 **hanya di luar github.io**: `if(!/github\.io$/.test(location.hostname)&&S.money<100000)S.money=100000`. Pemain sebenar mula RM500.
 - Login Gmail wajib di github.io. Satu emel = satu progress cloud.
 - Akaun GM disimpan **hanya sebagai hash SHA-256** (`GM_H`) dalam kod. **Jangan tulis emel GM dalam repo** (repo awam). GM tidak masuk papan markah.
-- "✨ Apa yang baru" hanya senaraikan ciri untuk pemain. Setiap kali: naikkan `GAME_VER` + tambah entri `NEWS` (semasa `GAME_VER=89`). **Pengecualian: ubah suai khusus GM (panel/butang GM, alat admin) — naikkan `GAME_VER` tetapi JANGAN tambah entri `NEWS`** (pemain tak patut dapat pop-up untuknya; `newsCheck` senyap bila tiada entri baharu).
+- "✨ Apa yang baru" hanya senaraikan ciri untuk pemain. Setiap kali: naikkan `GAME_VER` + tambah entri `NEWS` (semasa `GAME_VER=90`). **Pengecualian: ubah suai khusus GM (panel/butang GM, alat admin) — naikkan `GAME_VER` tetapi JANGAN tambah entri `NEWS`** (pemain tak patut dapat pop-up untuknya; `newsCheck` senyap bila tiada entri baharu).
 - Ikon: emoji dalam teks UI ditukar automatik kepada ikon SVG kartun (`<style id="eiCss">` kelas `.eiN` + skrip `eiWalk`/MutationObserver sebelum Three.js). Tambah ikon baharu dengan menambah kelas & entri `EIM`. Emoji tanpa ikon kekal emoji.
 - Kunci simpanan: `kfs_v4`. Jangan ubah format simpanan tanpa migrasi (contoh: `migrateBig()`).
 - Elak TDZ: pengendali pada `A` mesti ditakrif selepas `const A={}`; jangan guna pemalar sebelum diinisialisasi (cth `WANDER`).
