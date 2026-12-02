@@ -48,7 +48,7 @@ body.driving #cap{font-size:13px;max-width:300px;padding:5px 10px;opacity:.9}bod
 #task b{display:block;font-size:16.5px;line-height:1.2}#task small{display:block;opacity:.92;font-size:13.5px;line-height:1.3;margin-top:2px}#task.tut{border-color:#ffd23f;box-shadow:0 0 0 2px rgba(255,210,63,.35)}
 #navB{padding:4px 6px 4px 12px;font-weight:700;display:flex;align-items:center;gap:8px;width:max-content;max-width:100%}#navA{display:inline-block;font-size:22px;color:var(--acc);transition:transform .15s}#navB button{min-height:34px;min-width:34px;padding:0 8px}#task span{color:var(--acc);font-weight:700}
 #stat .gok{color:#7dffb0;background:rgba(61,220,132,.15);border-radius:8px;padding:0 6px}#stat .gok b{color:#7dffb0}#stat .gno{color:#ffb3a8;background:rgba(255,61,61,.18);border-radius:8px;padding:0 6px;cursor:pointer;animation:igp 1.2s infinite alternate}
-#menu{gap:min(6px,1vh)!important}#menu button{flex:0 0 auto;width:clamp(36px,calc((100vh - 250px) / 5 - 8px),48px)!important;height:clamp(36px,calc((100vh - 250px) / 5 - 8px),48px)!important;padding:0!important}
+#menu{gap:min(6px,1vh)!important}#menu button{flex:0 0 auto;width:clamp(36px,calc((100vh - 250px) / 6 - 8px),48px)!important;height:clamp(36px,calc((100vh - 250px) / 6 - 8px),48px)!important;padding:0!important}
 #bCloud,#bAch,#bMore{position:relative}#bMore{font-size:26px!important;font-weight:900}#bMore .dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:6px;background:#ffd23f;box-shadow:0 0 0 2px #1b2b20}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}.mgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:14px;font-size:13px;position:relative}.mgrid button span{font-size:28px}.mgrid .dt{position:absolute;top:6px;right:10px;width:11px;height:11px;border-radius:6px;background:#ffd23f}#bAch .dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:6px;background:#ffd23f;box-shadow:0 0 0 2px #1b2b20;animation:igp 1s infinite alternate}#bCloud .dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:6px;background:#ff3d3d;box-shadow:0 0 0 2px #1b2b20;animation:igp 1s infinite alternate}#bCloud.ok .dot{background:#3ddc84;animation:none}
 #menu{position:fixed;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px}
@@ -154,6 +154,7 @@ body.bnr #task,body.bnr #navB,body.pnl #task{display:none}
  <button id="bBag" aria-label="Beg">🎒</button>
  <button id="bNav" aria-label="Navigasi">🧭</button>
  <button id="bBuild" aria-label="Mod bina">🔨</button>
+ <button id="bTop" aria-label="Pandangan atas">🗺️</button>
  <span class="hide"><button id="bHelp">❓</button><button id="bGM" class="hide">🛠️</button><button id="bAch">🏆<i class="dot hide"></i></button><button id="bMis">🎯</button><button id="bFr">🧑‍🤝‍🧑</button><button id="bFarm">📋</button><button id="bBook">📖</button><button id="bRec">📒</button></span>
 </div>
 <div id="banner" class="panel hide"></div>
@@ -1338,7 +1339,7 @@ const canDecor=(t,x,z,r,skip)=>!decorWhy(t,x,z,r,skip);
 function buildStart(){if(VISIT){toast('🚫 Anda hanya melawat — tak boleh bina di ladang orang');return}if(modalOn||setup||busy||inVeh)return;closeModal();const f=camFwd();
  build={mode:'bina',sel:Object.keys(DECOR).find(t=>!lockL(DLV[t]||1)&&S.money>=DECOR[t].rm&&S.kayu>=DECOR[t].kayu)||'batu',r:0,x:Math.round(player.position.x+f.x*4),z:Math.round(player.position.z+f.z*4)};zoom=1.3;lastChips=null;buildDraw()}
 function moveCancel(){const b=build;if(!b||b.moving===undefined)return;const o=DEC[b.moving];o.g.visible=true;if(o.b)o.b.off=false;b.moving=undefined}
-function buildEnd(){moveCancel();build=null;ghostD.visible=false;clearG(prevG);$('#banner').classList.add('hide');zoom=1;lastChips=null;save()}
+function buildEnd(){moveCancel();build=null;ghostD.visible=false;clearG(prevG);$('#banner').classList.add('hide');zoom=TOPV?topZ():1;lastChips=null;save()}
 function buildMode(m){moveCancel();build.mode=m;build.p0=build.p1=null;lastChips=null;buildDraw()}
 function buildDraw(){const b=build;if(b.paint===undefined)b.paint=true;
  if(b.mode==='bina'&&b.paint){const D=DECOR[b.sel],cells=paintCells(),ok=cells.filter(c=>c.ok);ghostD.visible=false;clearG(prevG);
@@ -1872,8 +1873,9 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=81;
+const GAME_VER=82;
 const NEWS=[
+  [82,'🗺️','Pandangan atas','Tekan butang <b>🗺️</b> (sebelah 🔨) untuk tukar ke <b>pandangan atas</b> — mudah lihat seluruh ladang dan tanam di banyak batas. Tekan sekali lagi untuk kembali. Pilihan anda diingati.'],
   [81,'📦','Lori & stor lebih besar','Di <b>Kedai Pertanian</b>, besarkan <b>lori Pemandu Lori</b> sebanyak <b>+500 unit</b> setiap kali (sehingga 5000 unit). <b>Stor Rumah</b> pun boleh dibesarkan lagi — sehingga <b>8000 unit</b> (ikut tahap).'],
   [80,'🚓','Polis lebih realistik','Kereta polis kini <b>ikut jalan raya</b> dan <b>tidak boleh menembusi</b> bangunan, ladang atau sungai — ia guna jambatan untuk menyeberang. Kalau anda turun dan lari berjalan kaki, <b>polis turun & kejar berjalan kaki</b> juga. Larilah (butang LARI) — polis lebih laju daripada berjalan biasa!'],
   [78,'🏆','Senarai lebih kemas','<b>Pencapaian</b> yang sudah dituntut kini disembunyikan — yang boleh dituntut dipaparkan di atas. <b>Destinasi</b> hanya tunjuk tanah milik anda, dinamakan ikut apa yang anda usahakan (cth 🌴 Ladang Sawit · Lot U1).'],
@@ -2204,7 +2206,7 @@ A.bkBack=()=>{if(igP)igShow();else installGuide()};
 A.restoreUI=()=>modal('<h2>♻️ Pulihkan Progress</h2><p>Tampal kod sandaran anda di bawah. <b>Progress sekarang akan diganti.</b></p><textarea id="rsc" style="width:100%;height:110px;font-size:11px;border-radius:8px" placeholder="Tampal kod di sini"></textarea><p><button class="pri" data-a="restore">♻️ Pulihkan</button></p>');
 A.restore=()=>{const v=($('#rsc').value||'').trim();try{const j=decodeURIComponent(escape(atob(v)));const o=JSON.parse(j);if(!o||!o.veh||o.day===undefined)throw 0;noSave=true;localStorage.setItem(SAVE,j);localStorage.setItem('rf_inst','1');toast('✅ Progress dipulihkan!');setTimeout(()=>location.reload(),600)}catch(e){toast('❌ Kod tidak sah — semak semula')}};
 
-$('#bBuild').onclick=()=>{if(build)buildEnd();else buildStart()};$('#bHelp').onclick=helpModal;$('#bMore').onclick=()=>{if(modalOn)return;const it=[['bFarm','📋','Ladang saya'],['bBook','📖','Buku Kampung'],['bAch','🏆','Pencapaian'],['bMis','🎯','Misi'],['bFr','🧑‍🤝‍🧑','Kawan'],['bRec','📒','Rekod wang'],['bHelp','❓','Bantuan'],['gfx','⚙️','Grafik']];if(typeof isGM!=='undefined'&&isGM)it.push(['bGM','🛠️','GM']);const ach=Object.values(S.ach||{}).includes('ok');
+$('#bBuild').onclick=()=>{if(build)buildEnd();else buildStart()};const topUI=()=>{const b=$('#bTop');b.style.outline=TOPV?'3px solid #ffd23f':'none'};A.topToggle=()=>{TOPV=!TOPV;try{localStorage.setItem('rf_top',TOPV?'1':'0')}catch(e){}if(!build&&!setup){if(TOPV){pitch=1.5;zoom=topZ()}else{pitch=.75;zoom=1}}topUI();toast(TOPV?'🗺️ Pandangan atas — tekan 🗺️ untuk kembali':'🎥 Pandangan biasa')};$('#bTop').onclick=()=>{if(modalOn)return;A.topToggle()};setTimeout(()=>{try{topUI()}catch(e){}},0);$('#bHelp').onclick=helpModal;$('#bMore').onclick=()=>{if(modalOn)return;const it=[['bFarm','📋','Ladang saya'],['bBook','📖','Buku Kampung'],['bAch','🏆','Pencapaian'],['bMis','🎯','Misi'],['bFr','🧑‍🤝‍🧑','Kawan'],['bRec','📒','Rekod wang'],['bHelp','❓','Bantuan'],['gfx','⚙️','Grafik']];if(typeof isGM!=='undefined'&&isGM)it.push(['bGM','🛠️','GM']);const ach=Object.values(S.ach||{}).includes('ok');
  modal('<h2>☰ Menu</h2><div class="mgrid">'+it.map(x=>'<button data-a="mGo:'+x[0]+'"><span>'+x[1]+'</span>'+x[2]+(x[0]==='bAch'&&ach?'<i class="dt"></i>':'')+'</button>').join('')+'</div>')};A.mGo=id=>{closeModal();if(id==='gfx'){setTimeout(gfxModal,60);return}setTimeout(()=>document.getElementById(id).click(),60)};$('#bAch').onclick=()=>{if(VISIT){toast('🏆 Pencapaian dibuka di ladang sendiri');return}achCheck();achModal()};$('#bMis').onclick=()=>{if(VISIT){toast('🎯 Misi dibuka di ladang sendiri');return}misModal()};$('#bBook').onclick=()=>{if(VISIT){toast('📖 Buka Buku Kampung di ladang sendiri');return}bookFill();bookModal()};$('#bFr').onclick=()=>{if(VISIT)return;frModal()};$('#bGM').onclick=()=>{if(isGM)gmPanel()};$('#stat').addEventListener('click',e=>{if(e.target.closest('[data-fest]')){festModal();return}if(e.target.closest('[data-onl],[data-vis]')){if(!VISIT&&!modalOn)frModal();return}if(e.target.closest('[data-cloud]'))$('#bCloud').click()});$('#bCloud').onclick=()=>{if(fbU)modal('<h2>☁️ Simpanan Awan</h2>'+gCard());else loginGate(null)};$('#bBag').onclick=bagModal;$('#bRec').onclick=recModal;$('#bFarm').onclick=farmModal;
 
 /* ================= MEMANCING (mini game) ================= */
@@ -2278,7 +2280,7 @@ function setupDraw(){if(setup.park){const id=setup.park,why=parkWhy(id,setup.x,s
  '<div class="r"><button id="sNo">✕ Batal</button><button id="sHere">📍 Depan saya</button><button class="pri" id="sOk" '+(ok?'':'disabled')+'>'+(setup.move!==undefined?'✓ Alih ke sini ('+rm(moveCost(S.ents[setup.move]))+')':'✓ Letak'+(setup.first?'':' ('+rm(T.cost)+')'))+'</button></div>';
  $('#sHere').onclick=()=>{const f=camFwd();setup.x=Math.round(player.position.x+f.x*(FOOT.hd+3));setup.z=Math.round(player.position.z+f.z*(FOOT.hd+3));setupDraw()};
  $('#sOk').onclick=setupConfirm;if($('#sNo'))$('#sNo').onclick=()=>setupEnd(true)}
-function setupEnd(c){const f=setup&&setup.first;setup=null;ghost.visible=false;ghost.rotation.y=0;$('#banner').classList.add('hide');zoom=1;if(c===true)say(f?'✕ Pemilihan tapak dibatalkan. Tekan <b>kotak tugas</b> (atas) bila mahu pilih projek semula.':'✕ Pemilihan tapak dibatalkan. Duit tidak ditolak.',7)}
+function setupEnd(c){const f=setup&&setup.first;setup=null;ghost.visible=false;ghost.rotation.y=0;$('#banner').classList.add('hide');zoom=TOPV?topZ():1;if(c===true)say(f?'✕ Pemilihan tapak dibatalkan. Tekan <b>kotak tugas</b> (atas) bila mahu pilih projek semula.':'✕ Pemilihan tapak dibatalkan. Duit tidak ditolak.',7)}
 
 /* ---- Alih rumah (rumah + stor + parkir bergerak bersama) ---- */
 const HREL={cx:1.05,cz:-4.75,w:6.6,d:11.3},HMOVE_RM=150;
@@ -2362,7 +2364,7 @@ const vetCost=E=>Math.round(30+stockN(E)*(E.t==='ayam'?.8:E.t==='lembu'?25:E.t==
 function lossTxt(){const L=LOSS,a=[];if(L.mati)a.push('🥀 <b>'+L.mati+' batas layu & mati</b> — tidak disiram 2 hari');if(L.lewat)a.push('⏰ '+L.lewat+' batas lambat dituai — kualiti jatuh ke gred B');if(L.reput)a.push('🦠 <b>'+L.reput+' batas reput</b> — terlalu lama tidak dituai');if(L.ternak)a.push('😢 <b>Ternakan mati</b> — kurang makan / tempat kotor / sakit');if(CH.ulatMati)a.push('🐛 <b>'+CH.ulatMati+' batas mati dimakan ulat</b> — tidak disembur');{let w=0;S.ents.forEach(E=>{if(E.t==='kebun'&&E.st==='on')E.beds.forEach((b,k)=>{if(k<cap(E)&&b.sf!=null&&b.sf<35)w++})});if(w)a.push('🟤 <b>'+w+' batas tanah lesu</b> — hasil jatuh banyak. Letak baja kompos, tanam kacang panjang, atau rehatkan tanah')}return a.length?'<br>⚠️ '+a.join('<br>⚠️ '):''}
 
 /* ================= INPUT ================= */
-const keys=new Set(),dirs={f:0,b:0,l:0,r:0};let target=null,pending=null,inVeh=null,zoom=1,run=false,yaw=Math.PI*.15,pitch=.75;
+const keys=new Set(),dirs={f:0,b:0,l:0,r:0};let target=null,pending=null,inVeh=null,zoom=1,run=false,yaw=Math.PI*.15,pitch=.75,TOPV=false;try{TOPV=localStorage.getItem('rf_top')==='1'}catch(e){}const topZ=()=>1.7;if(TOPV){pitch=1.5;zoom=topZ()}
 function clearInput(){keys.clear();for(const k in dirs)dirs[k]=0;document.querySelectorAll('#dpad button').forEach(b=>b.classList.remove('down'))}
 const dist2=(x,z)=>(player.position.x-x)**2+(player.position.z-z)**2;
 let route=[];
@@ -2443,7 +2445,7 @@ const vf=h=>({x:Math.sin(h),z:Math.cos(h)});
   if(drag&&build&&build.mode==='buang'){const g0=groundAt(start.x,start.y),g1=groundAt(e.clientX,e.clientY);if(g0&&g1){build.p0=g0;build.p1=g1;buildDraw()}return}
   if(drag&&build&&build.mode==='bina'&&build.paint){const g0=groundAt(start.x,start.y),g1=groundAt(e.clientX,e.clientY);if(g0&&g1){build.p0=g0;build.p1=g1;buildDraw()}return}
   if(drag&&build&&(build.mode==='bina'||build.moving!==undefined)){const F=camFwd(),Rt={x:-F.z,z:F.x},k=.045*zoom;build.fx=(build.fx??build.x)+(dx*Rt.x-dy*F.x)*k;build.fz=(build.fz??build.z)+(dx*Rt.z-dy*F.z)*k;const nx=Math.round(build.fx*2)/2,nz=Math.round(build.fz*2)/2;if(nx!==build.x||nz!==build.z){build.x=nx;build.z=nz;buildDraw()}return}
-  if(drag&&!inVeh){yaw-=dx*.009;pitch=Math.min(1.35,Math.max(.25,pitch+dy*.006))}});
+  if(drag&&!inVeh){yaw-=dx*.009;pitch=Math.min(TOPV?1.5:1.35,Math.max(.25,pitch+dy*.006))}});
  const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size<2)pd=0;
   if(start&&!drag&&!inVeh&&!modalOn&&!busy){const rc=C.getBoundingClientRect();v.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);ray.setFromCamera(v,cam);
    if(build){const pick=build.mode==='buang'||(build.mode==='alih'&&build.moving===undefined);if(pick){const dh=ray.intersectObjects(DEC.filter(o=>o&&o.g.parent&&o.g.visible).map(o=>o.g),true)[0];if(dh){let o=dh.object;while(o&&o.userData.di===undefined)o=o.parent;if(o)buildPick(o.userData.di)}}else if(ray.ray.intersectPlane(pl,hit)){build.x=Math.round(hit.x*2)/2;build.z=Math.round(hit.z*2)/2;build.fx=build.x;build.fz=build.z;buildDraw()}}
@@ -2589,7 +2591,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;qTick(t);
  for(let i=FALLS.length-1;i>=0;i--){const f=FALLS[i];f.a+=dt*2.2;f.g.rotation.z=f.dir*Math.min(Math.PI/2,f.a*f.a*.8);if(f.a>1.8){f.g.visible=false;FALLS.splice(i,1)}}
  const p=build?{x:build.x,y:0,z:build.z}:setup?{x:setup.x,y:0,z:setup.z}:player.position;
  if(inVeh){const v=inVeh,f=vf(v.h),g=v.g.position,mo=v.kind==='moto',sp=Math.abs(v.sp||0),back=(mo?9:13)*Math.min(1.6,Math.max(.8,zoom))+sp*.3,up=(mo?5.5:7.5)+sp*.12,ahead=9+sp*.4;
-  want.set(g.x-f.x*back,up,g.z-f.z*back);wantL.set(g.x+f.x*ahead,.8,g.z+f.z*ahead);camPos.lerp(want,Math.min(1,dt*6));look.lerp(wantL,Math.min(1,dt*10))}
+  if(TOPV&&!build&&!setup){want.set(g.x+Math.sin(yaw)*3,34*Math.min(1.6,Math.max(.8,zoom)),g.z+Math.cos(yaw)*3);wantL.set(g.x,0,g.z)}else{want.set(g.x-f.x*back,up,g.z-f.z*back);wantL.set(g.x+f.x*ahead,.8,g.z+f.z*ahead)}camPos.lerp(want,Math.min(1,dt*6));look.lerp(wantL,Math.min(1,dt*10))}
  else{const d=24*zoom;want.set(p.x+Math.sin(yaw)*Math.cos(pitch)*d,.8+Math.sin(pitch)*d,p.z+Math.cos(yaw)*Math.cos(pitch)*d);wantL.set(p.x,.9,p.z);
   camPos.lerp(want,Math.min(1,dt*7));look.lerp(wantL,Math.min(1,dt*10))}
  cam.position.copy(camPos);cam.lookAt(look);
