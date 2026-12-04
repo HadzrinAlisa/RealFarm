@@ -2700,6 +2700,9 @@ function lossTxt(){const L=LOSS,a=[];if(L.mati)a.push('🥀 <b>'+L.mati+' batas 
 const keys=new Set(),dirs={f:0,b:0,l:0,r:0},joy={on:false,id:null,cand:null,bx:0,by:0,x:0,y:0};let joyHintT=0;let target=null,pending=null,inVeh=null,zoom=1,run=false,yaw=Math.PI*.15,pitch=.75;
 function joyOff(){joy.on=false;joy.id=null;joy.cand=null;joy.x=joy.y=0;const j=document.getElementById('joy');if(j)j.classList.remove('on')}
 function joyHint(){const n=Date.now();if(n-joyHintT<7000)return;joyHintT=n;toast('Guna joystick: seret jari di kiri skrin untuk jalan.')}
+/* iOS tak hantar 'click' bila jari lain sedang menekan skrin → semasa joystick dipegang, butang diaktifkan terus pada pointerdown */
+document.addEventListener('pointerdown',e=>{if(!joy.on||e.pointerId===joy.id||e.pointerType==='mouse')return;const b=e.target.closest&&e.target.closest('button,[data-a]');if(!b||b.disabled)return;b.__pc=Date.now();b.click()},true);
+document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.target.closest&&e.target.closest('button,[data-a]');if(b&&b.__pc&&Date.now()-b.__pc<700){e.stopImmediatePropagation();e.preventDefault()}},true);
 function clearInput(){joyOff();keys.clear();for(const k in dirs)dirs[k]=0;document.querySelectorAll('#dpad button').forEach(b=>b.classList.remove('down'))}
 const dist2=(x,z)=>(player.position.x-x)**2+(player.position.z-z)**2;
 let route=[];
