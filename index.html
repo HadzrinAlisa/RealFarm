@@ -666,7 +666,7 @@ const WT=k=>k==='telur'?.1:k==='susu'?.5:k.startsWith('benih_')?0:1;
 const load=o=>Math.round(Object.keys(o).reduce((a,k)=>a+WT(k)*o[k],0)*10)/10;
 
 /* ================= STATE ================= */
-const SAVE='kfs_v4';
+const UJI=/\/ujian\//.test(location.pathname),LIVE=/github\.io$/.test(location.hostname)&&!UJI;const SAVE=UJI?'kfs_v4_ujian':'kfs_v4'; // UJI = folder /ujian/ di GitHub Pages: mod ujian dibenarkan, simpanan berasingan
 const fresh=()=>({jimat:0,day:1,min:7*60,money:500,weather:0,inv:{benih_kangkung:4,benih_sawi:2},ents:[],log:[],xp:0,lvl:1,kayu:0,cut:{t:[],b:[]},decor:[],skill:{},bulk:false,house:0,cat:'asal',hstore:{},gud:0,gstore:{},helper:false,helperOwed:0,tut:0,beg:0,
  veh:{moto:{own:false,cargo:{},pos:null},motor:{own:false,cargo:{},pos:null},car:{own:false,cargo:{},pos:null}},
  wear:{baju:'b_hijau',seluar:'s_biru',topi:'t_caping',aks:'a_none'},owned:['b_hijau','s_biru','t_caping','t_none','a_none']});
@@ -674,7 +674,7 @@ let S=fresh();let hadSave=false;let VISIT=null;
 try{const t=localStorage.getItem(SAVE);hadSave=!!t;if(t){const o=JSON.parse(t);S=Object.assign(fresh(),o);if(o.tut===undefined)S.tut=99}}catch(e){}
 S.helper=+S.helper||0;(S.ents||[]).forEach(E=>{E.worker=+E.worker||0});S.beg=Math.min(BEGS.length-1,S.beg||0);BEGCAP=BEGS[S.beg].cap;
 try{const v=sessionStorage.getItem('rf_visit');if(v){const o=JSON.parse(v);VISIT={name:o.name,host:o.host,paid:o.paid||[],money:+o.money||0,inv:o.inv||{},lvl:+o.lvl||1};S=Object.assign(fresh(),JSON.parse(o.data));{let pd={};try{pd=JSON.parse(localStorage.getItem('rf_pend')||'{}')}catch(e){}S.money=Math.max(0,Math.round((VISIT.money+(pd.m||0))*10)/10);S.inv=Object.assign({},VISIT.inv);for(const k in(pd.inv||{})){S.inv[k]=Math.round(((S.inv[k]||0)+pd.inv[k])*10)/10;if(S.inv[k]<=0)delete S.inv[k]}S.lvl=VISIT.lvl;S.log=[]}if(o.wear)S.wear=o.wear;S.tut=99;S.homeOff=S.homeOff||{}}}catch(e){VISIT=null}
-let savedOnce=0,lastStat='',noSave=false,lastSaveStr='',bootSave=true,cloudDirty=false;const save=()=>{if(noSave||VISIT)return;VEH.forEach(v=>{S.veh[v.id].pos=[v.g.position.x,v.g.position.z,v.h]});const ts=S.ts;S.ts=0;const str=JSON.stringify(S);S.ts=ts;const chg=str!==lastSaveStr;if(chg){if(lastSaveStr&&!bootSave){S.ts=Date.now();cloudDirty=true}lastSaveStr=str}const boot=bootSave;bootSave=false;if(!chg&&!boot&&savedOnce)return;if(/github\.io$/.test(location.hostname)&&!window.__fbIn)return;try{localStorage.setItem(SAVE,S.ts?JSON.stringify(S):str);savedOnce=1}catch(e){}};
+let savedOnce=0,lastStat='',noSave=false,lastSaveStr='',bootSave=true,cloudDirty=false;const save=()=>{if(noSave||VISIT)return;VEH.forEach(v=>{S.veh[v.id].pos=[v.g.position.x,v.g.position.z,v.h]});const ts=S.ts;S.ts=0;const str=JSON.stringify(S);S.ts=ts;const chg=str!==lastSaveStr;if(chg){if(lastSaveStr&&!bootSave){S.ts=Date.now();cloudDirty=true}lastSaveStr=str}const boot=bootSave;bootSave=false;if(!chg&&!boot&&savedOnce)return;if(LIVE&&!window.__fbIn)return;try{localStorage.setItem(SAVE,S.ts?JSON.stringify(S):str);savedOnce=1}catch(e){}};
 const put=(o,k,n)=>{o[k]=Math.round(((o[k]||0)+n)*10)/10;if(o[k]<=0)delete o[k]};
 /* masukkan sebanyak muat; pulangkan kuantiti yang masuk */
 const fit=(o,cap,k,n)=>{const w=WT(k);if(!w){put(o,k,n);return n}let q=Math.min(n,Math.floor((cap-load(o))/w*10)/10);if(k==='telur'||k.startsWith('ikan_'))q=Math.floor(q);q=Math.max(0,q);if(q>0)put(o,k,q);return q};
@@ -2287,7 +2287,7 @@ A.visitCode=async()=>{const c=($('#frc').value||'').trim().toUpperCase();if(c.le
 A.visitEnd=async()=>{try{visSync()}catch(e){}try{if(meRef)await meRef.remove();else if(fbU&&VISIT&&VISIT.host)await fbDb.collection('visits').doc(VISIT.host).collection('v').doc(fbU.uid).delete()}catch(e){}sessionStorage.removeItem('rf_visit');location.reload()};
 
 /* ================= APA YANG BARU (hanya ciri untuk pemain; pembaikan ralat tidak disenaraikan) ================= */
-const GAME_VER=98;
+const GAME_VER=99;
 const NEWS=[
   [98,'🧑‍🌾','Watak baharu lebih hidup','Pemain dan penduduk kampung kini ada <b>rambut, muka penuh</b> (mata berkilau, kening, pipi, mulut), telinga, leher, bahu bulat, tangan dan kasut. Badan tak lagi berkotak, dan janggut kini lebat bulat.'],
   [97,'✨','Dunia lebih lembut & kemas','Semua bangunan, pagar, kenderaan dan watak kini ada <b>bucu bulat</b> — tak lagi berkotak tajam. Watak ada <b>mata, hidung & tangan</b>, semak jadi rumpun daun, rumput tumbuh berjumbai dan bayang lebih lembut.'],
@@ -2511,7 +2511,7 @@ A.reset=()=>{noSave=true;try{localStorage.removeItem(SAVE)}catch(e){}location.re
 /* ================= LOG MASUK GOOGLE & SIMPANAN AWAN (Firebase) ================= */
 const FB_CFG={databaseURL:"https://realfarm-bcd89-default-rtdb.asia-southeast1.firebasedatabase.app",apiKey:"AIzaSyBaH3J4ASCSHOQXckMCFzERmc8-9CqkPBw",authDomain:"realfarm-bcd89.firebaseapp.com",projectId:"realfarm-bcd89",storageBucket:"realfarm-bcd89.firebasestorage.app",messagingSenderId:"628643655816",appId:"1:628643655816:web:846131b7cbbf10b2a16f3d"};
 let fbU=null,fbAuth=null,fbDb=null,fbReady=null,cloudT=0,cloudBusy=false,authOk;const authReady=new Promise(r=>authOk=r);
-const LOGIN_REQ=/github\.io$/.test(location.hostname);
+const LOGIN_REQ=LIVE;
 const loadJS=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 function fbInit(){if(fbReady)return fbReady;fbReady=(async()=>{try{const B='https://www.gstatic.com/firebasejs/10.14.1/';await loadJS(B+'firebase-app-compat.js');await Promise.all([loadJS(B+'firebase-auth-compat.js'),loadJS(B+'firebase-firestore-compat.js'),loadJS(B+'firebase-database-compat.js').catch(()=>{})]);
  firebase.initializeApp(FB_CFG);fbAuth=firebase.auth();fbDb=firebase.firestore();try{await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
@@ -3047,7 +3047,7 @@ requestAnimationFrame(loop);
 const gNever=()=>{try{return localStorage.getItem('rf_g')!=='1'}catch(e){return true}};
 try{if(localStorage.getItem('rf_upd')==='1'){localStorage.removeItem('rf_upd');setTimeout(()=>toast('✨ RealFarm dikemas kini ke versi terbaru!'),1200)}}catch(e){}
 applyPend();newsCheck();setTimeout(()=>{try{festGreet()}catch(e){}},9000);if(!VISIT)try{bookFill(!S.book)}catch(e){}setTimeout(()=>{if(!VISIT&&(!tutOn()||S.day>1))dailyCheck();achDot()},4000);
-if(!/github\.io$/.test(location.hostname)&&S.money<100000)S.money=100000; // VERSI UJIAN sahaja (bukan di GitHub)
+if(!LIVE&&S.money<100000)S.money=100000; // VERSI UJIAN sahaja (bukan di GitHub)
 if(HO.x||HO.z){clearArea(-15+HO.x,-1+HO.z,7.5,12)}
 if(VISIT){noSave=true;setTimeout(()=>{const b=$('#banner');b.classList.remove('hide');b.style.cssText='width:auto;padding:5px 8px;top:calc(max(10px,env(safe-area-inset-top)) + 100px)';b.innerHTML='<div class="r" style="flex-wrap:nowrap;align-items:center;gap:6px"><b style="color:var(--acc);font-size:15px;white-space:nowrap">👀 '+String(VISIT.name||'').replace(/</g,'&lt;')+'</b><button class="pri" id="vEnd" style="padding:6px 10px;font-size:14px">🏠 Balik</button><button id="vGift" class="hide" style="padding:6px 10px;font-size:14px">🎁</button></div>';$('#vEnd').onclick=A.visitEnd;$('#vGift').onclick=()=>A.gmGiftVisit();if(typeof isGM!=='undefined'&&isGM)$('#vGift').classList.remove('hide')},500)}
 else if(!hadSave)setTimeout(()=>{const go=()=>requireLogin(intro);if(!isApp()&&!instSeen())installGuide(go);else go()},300);
